@@ -1,15 +1,16 @@
-# Stage 1: Build
-FROM maven:3.9.6-eclipse-temurin-17-alpine AS build
-WORKDIR /app
-COPY pom.xml .
-RUN mvn dependency:go-offline -B
-COPY src ./src
-RUN mvn clean package -DskipTests
+FROM python:3.11-slim
 
-# Stage 2: Runtime
-FROM eclipse-temurin:17-jre-alpine
 WORKDIR /app
-VOLUME /tmp
-COPY --from=build /app/target/*.jar app.jar
+
+# Copiar todo el backend
+COPY . /app
+
+# Variables de entorno para producción
+ENV PYTHONUNBUFFERED=1
+ENV PORT=8080
+
 EXPOSE 8080
-ENTRYPOINT ["java", "-Djava.security.egd=file:/dev/./urandom", "-jar", "app.jar"]
+
+# Iniciar servidor REST con frontend incluido
+CMD ["python", "server.py"]
+

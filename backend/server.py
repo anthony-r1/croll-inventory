@@ -468,7 +468,8 @@ class ThreadedHTTPServer(ThreadingMixIn, HTTPServer):
 
 if __name__ == "__main__":
     init_db()
-    server = ThreadedHTTPServer(("0.0.0.0", 8080), CrollApiHandler)
-    print("[CROLL BACKEND] Servidor Backend REST escuchando en http://localhost:8080/api/v1")
+    port = int(os.environ.get("PORT", 8080))
+    server = ThreadedHTTPServer(("0.0.0.0", port), CrollApiHandler)
+    print(f"[CROLL BACKEND] Servidor Backend REST escuchando en http://0.0.0.0:{port}/api/v1")
     server.serve_forever()
 
