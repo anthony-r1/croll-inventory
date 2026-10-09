@@ -1,0 +1,1314 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>INVENTARIOS CROLL S.A. - Sistema de Gestión y Control de Stock</title>
+    <meta name="description" content="Sistema empresarial de control de inventarios, pesaje, escáner y alertas para almacén central.">
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Stylesheets -->
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/components.css">
+</head>
+<body>
+
+<!-- AMBIENT FLOATING BUBBLES BACKGROUND -->
+<div class="ambient-bubbles-wrap">
+    <div class="ambient-bubble b1"></div>
+    <div class="ambient-bubble b2"></div>
+    <div class="ambient-bubble b3"></div>
+</div>
+
+<!-- ============================================================================= -->
+<!-- PANTALLA 1: PORTAL DE ACCESO / LOGIN (IDÉNTICO A LA PRIMERA IMAGEN)          -->
+<!-- ============================================================================= -->
+<div id="login-view" class="login-screen-wrapper">
+    <div class="login-card">
+        <div class="login-back-link" onclick="window.app.showToast('Portal de Almacén Central Croll Activo')">
+            <span id="icon-back-arrow"></span>
+            <span>Volver a la página principal</span>
+        </div>
+
+        <div class="login-logo-wrapper">
+            <div class="login-logo-circle">
+                <img src="assets/logo.jpg" alt="Croll Logo" onerror="this.src='https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=120&auto=format&fit=crop&q=80'">
+            </div>
+            <h2 class="login-title">INVENTARIOS CROLL S.A.</h2>
+            <div class="login-subtitle">Almacén Central • Control de Stock & Pesaje</div>
+        </div>
+
+        <form id="login-form" onsubmit="event.preventDefault(); window.app.handleLogin();">
+            <div class="login-form-group">
+                <label class="login-label" for="login-username">Usuario</label>
+                <div class="login-input-container">
+                    <span class="login-input-icon" id="icon-user-slot"></span>
+                    <input type="text" id="login-username" class="login-input" placeholder="Ingrese su usuario" value="admin" required autocomplete="username">
+                </div>
+            </div>
+
+            <div class="login-form-group">
+                <label class="login-label" for="login-password">Contraseña</label>
+                <div class="login-input-container">
+                    <span class="login-input-icon" id="icon-lock-slot"></span>
+                    <input type="password" id="login-password" class="login-input" placeholder="Ingrese su contraseña" value="admin123" required autocomplete="current-password">
+                </div>
+            </div>
+
+            <button type="submit" class="btn-login-submit btn-animated">
+                <span id="icon-key-slot"></span>
+                <span>INGRESAR A LA PLATAFORMA</span>
+            </button>
+        </form>
+
+        <div class="login-footer-text">
+            Sistema de Gestión y Control de Inventarios • Unidad Central Croll
+        </div>
+    </div>
+</div>
+
+<!-- ============================================================================= -->
+<!-- PANTALLA 2: DASHBOARD MODULAR MINSUR STYLE (ISOLATED WORKSPACES)              -->
+<!-- ============================================================================= -->
+<div id="dashboard-view" class="dashboard-layout" style="display: none;">
+    
+    <!-- SIDEBAR IZQUIERDA -->
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <img src="assets/logo.jpg" alt="Logo Croll" class="sidebar-logo" onerror="this.src='https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=120&auto=format&fit=crop&q=80'">
+            <div class="sidebar-brand-title">INVENTARIOS CROLL</div>
+            <div class="sidebar-brand-sub">ALMACÉN CENTRAL - PERÚ</div>
+        </div>
+
+        <nav class="sidebar-menu">
+            <a class="sidebar-item active" data-nav="summary" onclick="window.app.navigate('summary')">
+                <span class="sidebar-icon" id="icon-nav-chart"></span>
+                <span>Resumen Estadístico</span>
+            </a>
+
+            <a class="sidebar-item" data-nav="kardex" onclick="window.app.navigate('kardex')">
+                <span class="sidebar-icon" id="icon-nav-kardex"></span>
+                <span>Kardex Valorizado</span>
+            </a>
+
+            <a class="sidebar-item" data-nav="warehouse-map" onclick="window.app.navigate('warehouse-map')">
+                <span class="sidebar-icon" id="icon-nav-map"></span>
+                <span>Mapa 2D Almacén</span>
+            </a>
+
+            <a class="sidebar-item" data-nav="serials" onclick="window.app.navigate('serials')">
+                <span class="sidebar-icon" id="icon-nav-serials"></span>
+                <span>Trazabilidad Seriales</span>
+            </a>
+
+            <a class="sidebar-item" data-nav="labels" onclick="window.app.navigate('labels')">
+                <span class="sidebar-icon" id="icon-nav-labels"></span>
+                <span>Impresor Etiquetas</span>
+            </a>
+
+            <div class="sidebar-section-title">Áreas Tecnológicas</div>
+
+            <a class="sidebar-item" data-nav="cat-serv" onclick="window.app.filterByCategory('CAT-SERV')">
+                <span class="sidebar-icon" id="icon-nav-serv"></span>
+                <span>Servidores & Redes</span>
+            </a>
+
+            <a class="sidebar-item" data-nav="cat-elec" onclick="window.app.filterByCategory('CAT-ELEC')">
+                <span class="sidebar-icon" id="icon-nav-cpu"></span>
+                <span>Componentes & Electrónica</span>
+            </a>
+
+            <a class="sidebar-item" data-nav="cat-comp" onclick="window.app.filterByCategory('CAT-COMP')">
+                <span class="sidebar-icon" id="icon-nav-comp"></span>
+                <span>Hardware & Computación</span>
+            </a>
+
+            <a class="sidebar-item" data-nav="cat-sens" onclick="window.app.filterByCategory('CAT-SENS')">
+                <span class="sidebar-icon" id="icon-nav-zap"></span>
+                <span>Sensores & Automatización</span>
+            </a>
+
+            <a class="sidebar-item" data-nav="cat-acc" onclick="window.app.filterByCategory('CAT-ACC')">
+                <span class="sidebar-icon" id="icon-nav-box"></span>
+                <span>Accesorios Eléctricos</span>
+            </a>
+
+            <a class="sidebar-item" data-nav="scanner" onclick="window.app.navigate('scanner')">
+                <span class="sidebar-icon" id="icon-nav-barcode"></span>
+                <span>Máquina de Escaneo</span>
+            </a>
+
+            <div class="sidebar-section-title">Gestión & Reportes</div>
+
+            <a class="sidebar-item" data-nav="alerts" onclick="window.app.navigate('alerts')">
+                <span class="sidebar-icon" id="icon-nav-alert"></span>
+                <span>Alertas de Stock</span>
+            </a>
+
+            <a class="sidebar-item" data-nav="reports" onclick="window.app.navigate('reports')">
+                <span class="sidebar-icon" id="icon-nav-report"></span>
+                <span>Reportes Valorizados</span>
+            </a>
+
+            <a class="sidebar-item" data-nav="users" onclick="window.app.navigate('users')">
+                <span class="sidebar-icon" id="icon-nav-users"></span>
+                <span>Gestión Usuarios (CRUD)</span>
+            </a>
+        </nav>
+    </aside>
+
+    <!-- ÁREA PRINCIPAL -->
+    <div class="main-wrapper">
+        <!-- TOP HEADER BAR -->
+        <header class="top-header">
+            <div class="top-header-left">
+                <img src="assets/logo.jpg" alt="Mini Logo" class="top-header-logo-mini" onerror="this.src='https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=80&auto=format&fit=crop&q=80'">
+                <div class="top-header-title">
+                    <h2>SISTEMA DE GESTIÓN DE INVENTARIOS CROLL</h2>
+                    <p>Unidad Almacén Central • Control de Stock & Despachos</p>
+                </div>
+            </div>
+
+            <div class="top-header-right">
+                <!-- Theme Switcher con Sol en Modo Claro y Luna en Modo Oscuro -->
+                <button class="btn-logout btn-animated" onclick="window.app.toggleTheme()" title="Alternar Modo Claro / Oscuro">
+                    <span id="theme-btn-icon"></span>
+                    <span id="theme-btn-text">Modo Claro</span>
+                </button>
+
+                <!-- Cerrar Sesión -->
+                <button class="btn-logout btn-animated" onclick="window.app.handleLogout()">
+                    <span id="icon-logout-slot"></span>
+                    <span>Cerrar Sesión</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- CUERPO PRINCIPAL -->
+        <main class="content-body">
+            
+            <!-- ================================================================= -->
+            <!-- VISTA 1: RESUMEN ESTADÍSTICO & GRÁFICOS (VISTA INICIAL)          -->
+            <!-- ================================================================= -->
+            <div id="view-panel-summary">
+                <!-- HERO BANNER -->
+                <div class="hero-banner">
+                    <div class="hero-banner-content">
+                        <div class="banner-tag">PANEL ADMINISTRATIVO CENTRAL</div>
+                        <h1 class="banner-title">Sistema de Control de Inventarios & Almacén</h1>
+                        <p class="banner-sub">Visualización de estadísticas globales, control de tonelaje por lote, rotación de stock, alertas en tiempo real y base de datos central.</p>
+                    </div>
+                    <div class="banner-date-badge">
+                        <span id="icon-calendar-slot"></span>
+                        <span id="live-date-text">Hoy: 09/10/2026</span>
+                    </div>
+                </div>
+
+                <!-- SECCIÓN: RESUMEN ESTADÍSTICO GENERAL -->
+                <div class="section-title-row">
+                    <h3>Resumen Estadístico General</h3>
+                    <span>Indicadores Globales del Sistema</span>
+                </div>
+
+                <div class="grid-4">
+                    <div class="stat-card">
+                        <div class="stat-icon-wrapper stat-icon-blue" id="stat-icon-skus"></div>
+                        <div>
+                            <div class="stat-label">Total SKUs / Items</div>
+                            <div id="dash-kpi-skus" class="stat-number">8</div>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon-wrapper stat-icon-amber" id="stat-icon-areas"></div>
+                        <div>
+                            <div class="stat-label">Áreas Operativas</div>
+                            <div id="dash-kpi-areas" class="stat-number">5</div>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon-wrapper stat-icon-green" id="stat-icon-moves"></div>
+                        <div>
+                            <div class="stat-label">Movimientos Hoy</div>
+                            <div id="dash-kpi-moves" class="stat-number">24</div>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon-wrapper stat-icon-purple" id="stat-icon-health"></div>
+                        <div>
+                            <div class="stat-label">Disponibilidad Stock</div>
+                            <div id="dash-kpi-health" class="stat-number">98.5%</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- GRÁFICOS ESTADÍSTICOS DE INICIO -->
+                <div class="grid-2" style="margin-bottom: 2rem;">
+                    <div class="stat-card" style="display: block;">
+                        <h4 style="font-size: 1rem; font-weight: 800; color: var(--text-main); margin-bottom: 1rem;">Flujo de Entradas (Stock-In) vs Despachos</h4>
+                        <div style="height: 250px; position: relative;">
+                            <canvas id="flow-chart-canvas"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="stat-card" style="display: block;">
+                        <h4 style="font-size: 1rem; font-weight: 800; color: var(--text-main); margin-bottom: 1rem;">Distribución de Carga por Categoría</h4>
+                        <div style="height: 250px; position: relative;">
+                            <canvas id="category-chart-canvas"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SECCIÓN: CONSULTAR SECCIÓN OPERATIVA ESPECÍFICA -->
+                <div class="section-title-row">
+                    <h3>Consultar Sección Operativa Específica</h3>
+                    <span>Accesos directos por familia tecnológica</span>
+                </div>
+
+                <div class="grid-3" style="margin-bottom: 2.25rem;">
+                    <div class="area-card" onclick="window.app.filterByCategory('CAT-SERV')">
+                        <div class="area-info">
+                            <span class="area-icon" id="area-icon-1"></span>
+                            <span class="area-name">Servidores & Redes</span>
+                        </div>
+                        <div class="area-link">Ver Área <span class="arrow-slot">→</span></div>
+                    </div>
+
+                    <div class="area-card" onclick="window.app.filterByCategory('CAT-ELEC')">
+                        <div class="area-info">
+                            <span class="area-icon" id="area-icon-2"></span>
+                            <span class="area-name">Componentes & Electrónica</span>
+                        </div>
+                        <div class="area-link">Ver Área <span class="arrow-slot">→</span></div>
+                    </div>
+
+                    <div class="area-card" onclick="window.app.filterByCategory('CAT-COMP')">
+                        <div class="area-info">
+                            <span class="area-info" id="area-icon-3"></span>
+                            <span class="area-name">Hardware & Computación</span>
+                        </div>
+                        <div class="area-link">Ver Área <span class="arrow-slot">→</span></div>
+                    </div>
+
+                    <div class="area-card" onclick="window.app.filterByCategory('CAT-SENS')">
+                        <div class="area-info">
+                            <span class="area-icon" id="area-icon-4"></span>
+                            <span class="area-name">Sensores & Automatización</span>
+                        </div>
+                        <div class="area-link">Ver Área <span class="arrow-slot">→</span></div>
+                    </div>
+
+                    <div class="area-card" onclick="window.app.filterByCategory('CAT-ACC')">
+                        <div class="area-info">
+                            <span class="area-icon" id="area-icon-5"></span>
+                            <span class="area-name">Accesorios Eléctricos</span>
+                        </div>
+                        <div class="area-link">Ver Área <span class="arrow-slot">→</span></div>
+                    </div>
+
+                    <div class="area-card" onclick="window.app.navigate('scanner')">
+                        <div class="area-info">
+                            <span class="area-icon" id="area-icon-6"></span>
+                            <span class="area-name">Máquina de Escaneo Láser</span>
+                        </div>
+                        <div class="area-link">Ver Área <span class="arrow-slot">→</span></div>
+                    </div>
+                </div>
+
+                <!-- MINI WIDGET DE ALERTAS RECIENTES -->
+                <div class="inventory-table-card">
+                    <div class="table-top-bar">
+                        <h4>Monitoreo de Alertas Activas</h4>
+                        <span id="summary-alert-count-badge" class="badge-status badge-out-of-stock">3 Alertas Activas</span>
+                    </div>
+                    <div style="padding: 1.25rem;" id="summary-mini-alerts">
+                        <!-- Rellenado dinámico -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- ================================================================= -->
+            <!-- VISTA 2: CATÁLOGO & EXISTENCIAS POR ÁREA (ISOLATED VIEW)         -->
+            <!-- ================================================================= -->
+            <div id="view-panel-catalog" style="display: none;">
+                <div class="filter-container">
+                    <div class="filter-left-group">
+                        <span style="font-size: 0.85rem; font-weight: 800; color: var(--text-main); margin-right: 0.25rem;">Categoría:</span>
+                        <button class="category-chip-btn active" data-cat="ALL" onclick="window.app.filterByCategory('ALL')">Todas</button>
+                        <button class="category-chip-btn" data-cat="CAT-SERV" onclick="window.app.filterByCategory('CAT-SERV')">Servidores & Redes</button>
+                        <button class="category-chip-btn" data-cat="CAT-ELEC" onclick="window.app.filterByCategory('CAT-ELEC')">Electrónica</button>
+                        <button class="category-chip-btn" data-cat="CAT-COMP" onclick="window.app.filterByCategory('CAT-COMP')">Hardware</button>
+                        <button class="category-chip-btn" data-cat="CAT-SENS" onclick="window.app.filterByCategory('CAT-SENS')">Sensores</button>
+                        <button class="category-chip-btn" data-cat="CAT-ACC" onclick="window.app.filterByCategory('CAT-ACC')">Accesorios</button>
+                    </div>
+
+                    <div class="filter-right-group">
+                        <select id="weight-filter-select" class="weight-select-field" onchange="window.app.filterByWeight(this.value)">
+                            <option value="ALL">Todo Rango de Peso</option>
+                            <option value="LIGHT">Ligero (&lt; 1.0 kg - Chips/Sensores)</option>
+                            <option value="MEDIUM">Medio (1.0 kg - 10.0 kg - GPUs/Switches)</option>
+                            <option value="HEAVY">Pesado (&gt; 10 kg - Racks/Servidores)</option>
+                        </select>
+
+                        <div class="search-input-wrapper">
+                            <span class="search-icon-inside" id="icon-search-slot"></span>
+                            <input type="text" id="table-search-input" class="search-input-field" placeholder="Buscar por SKU, Nombre..." oninput="window.app.handleSearch(this.value)">
+                        </div>
+
+                        <button class="btn-login-submit btn-animated" style="width: auto; padding: 0.5rem 1.15rem; margin-top: 0; font-size: 0.825rem;" onclick="window.app.openAddProductModal()">
+                            <span id="icon-plus-slot"></span>
+                            <span>Nuevo Producto</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="inventory-table-card">
+                    <div class="table-top-bar">
+                        <h4>Catálogo de Existencias en Almacén</h4>
+                        <span style="font-size: 0.8rem; color: var(--text-muted);" id="table-count-label">Cargando...</span>
+                    </div>
+                    <table class="custom-data-table">
+                        <thead>
+                            <tr>
+                                <th>Producto / SKU</th>
+                                <th>Categoría</th>
+                                <th>Ubicación en Almacén</th>
+                                <th>Peso Unitario / Total</th>
+                                <th>Precio Unit. (S/.)</th>
+                                <th>Valor Total (S/.)</th>
+                                <th>Estado de Stock</th>
+                                <th style="text-align: right;">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="products-table-body">
+                            <!-- Rellenado dinámico -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ================================================================= -->
+            <!-- VISTA 3: KARDEX VALORIZADO & FÍSICO (NORMATIVA DE ALMACÉN)       -->
+            <!-- ================================================================= -->
+            <div id="view-panel-kardex" style="display: none;">
+                
+                <!-- BARRA DE ACCIONES SUPERIOR DEL KARDEX -->
+                <div class="filter-container" style="margin-bottom: 1.25rem;">
+                    <div class="filter-left-group" style="flex: 1;">
+                        <div style="display: flex; flex-direction: column; gap: 0.25rem;">
+                            <label style="font-size: 0.775rem; font-weight: 800; text-transform: uppercase; color: var(--text-muted);">Seleccionar Producto / Kardex:</label>
+                            <select id="kardex-product-select" class="weight-select-field" style="min-width: 280px; font-weight: 700; color: var(--text-main);" onchange="window.app.handleKardexProductChange(this.value)">
+                                <option value="ALL">📦 Kardex Consolidado (Todos los Productos)</option>
+                                <!-- Se llena dinámicamente con los 21 productos -->
+                            </select>
+                        </div>
+
+                        <div style="display: flex; flex-direction: column; gap: 0.25rem;">
+                            <label style="font-size: 0.775rem; font-weight: 800; text-transform: uppercase; color: var(--text-muted);">Tipo Operación:</label>
+                            <select id="kardex-type-filter" class="weight-select-field" onchange="window.app.handleKardexTypeChange(this.value)">
+                                <option value="ALL">Todas las Operaciones</option>
+                                <option value="INBOUND">Solo Entradas (Compras/Recepciones)</option>
+                                <option value="OUTBOUND">Solo Salidas (Despachos/Egresos)</option>
+                                <option value="ADJUSTMENT">Solo Ajustes / Regularizaciones</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="filter-right-group">
+                        <div class="search-input-wrapper">
+                            <span class="search-icon-inside" id="icon-search-slot-kardex"></span>
+                            <input type="text" id="kardex-search-input" class="search-input-field" placeholder="Buscar por Guía, Factura, Operador..." oninput="window.app.handleKardexSearch(this.value)">
+                        </div>
+
+                        <button class="btn-login-submit btn-animated" style="width: auto; padding: 0.55rem 1.15rem; margin-top: 0; font-size: 0.825rem; background: #16a34a;" onclick="window.app.openAddKardexModal()">
+                            <span id="icon-plus-slot-kardex"></span>
+                            <span>+ Registrar Movimiento</span>
+                        </button>
+
+                        <button class="btn-logout btn-animated" onclick="window.kardexManager.exportKardexToCSV()" title="Descargar Kardex Valorizado en CSV / Excel">
+                            <span id="icon-download-slot-kardex"></span>
+                            <span>Exportar (CSV)</span>
+                        </button>
+
+                        <button class="btn-logout btn-animated" onclick="window.print()" title="Imprimir Formato Oficial de Kardex">
+                            🖨️ <span>Imprimir</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- BANNER DE KPIS DEL KARDEX SELECCIONADO -->
+                <div class="kardex-summary-kpis">
+                    <div class="kardex-kpi-card" style="border-left: 4px solid #16a34a;">
+                        <div class="kardex-kpi-title">Ingresos Totales (Entradas)</div>
+                        <div id="kardex-kpi-in-val" class="kardex-kpi-val" style="color: #16a34a;">S/. 0.00</div>
+                        <div id="kardex-kpi-in-qty" class="kardex-kpi-sub">0 unidades ingresadas</div>
+                    </div>
+
+                    <div class="kardex-kpi-card" style="border-left: 4px solid #dc2626;">
+                        <div class="kardex-kpi-title">Egresos Totales (Salidas)</div>
+                        <div id="kardex-kpi-out-val" class="kardex-kpi-val" style="color: #dc2626;">S/. 0.00</div>
+                        <div id="kardex-kpi-out-qty" class="kardex-kpi-sub">0 unidades despachadas</div>
+                    </div>
+
+                    <div class="kardex-kpi-card" style="border-left: 4px solid #0077b6;">
+                        <div class="kardex-kpi-title">Existencia Física (Stock Actual)</div>
+                        <div id="kardex-kpi-stock-qty" class="kardex-kpi-val" style="color: #0077b6;">0 uds</div>
+                        <div id="kardex-kpi-stock-weight" class="kardex-kpi-sub">0.0 kg en almacén</div>
+                    </div>
+
+                    <div class="kardex-kpi-card" style="border-left: 4px solid #e67e22;">
+                        <div class="kardex-kpi-title">Valorización de Saldo Actual</div>
+                        <div id="kardex-kpi-total-val" class="kardex-kpi-val" style="color: #e67e22;">S/. 0.00</div>
+                        <div id="kardex-kpi-avg-cost" class="kardex-kpi-sub">Costo Promedio: S/. 0.00</div>
+                    </div>
+                </div>
+
+                <!-- TABLA DUAL HEADER KARDEX OFICIAL -->
+                <div class="inventory-table-card" style="overflow-x: auto;">
+                    <div class="table-top-bar">
+                        <div>
+                            <h4 id="kardex-card-title">Kardex Físico y Valorizado en Soles (S/.)</h4>
+                            <p id="kardex-card-subtitle" style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.2rem;">
+                                Método: Promedio Ponderado Móvil (PMP) • Control Inmutable de Entradas, Salidas y Existencias
+                            </p>
+                        </div>
+                        <span id="kardex-records-count" class="badge-status badge-in-stock">0 Registros</span>
+                    </div>
+
+                    <table class="kardex-data-table">
+                        <thead>
+                            <tr class="main-group-header">
+                                <th colspan="4" class="th-group-doc">Documento y Operación</th>
+                                <th colspan="3" class="th-group-in">Entradas (Ingresos)</th>
+                                <th colspan="3" class="th-group-out">Salidas (Despachos)</th>
+                                <th colspan="3" class="th-group-bal">Saldos Finales (Existencias)</th>
+                                <th class="th-group-doc" style="border-top: 3px solid #64748b;">Operador</th>
+                            </tr>
+                            <tr class="sub-column-header">
+                                <th>Fecha / Hora</th>
+                                <th>Operación</th>
+                                <th>Comprobante / Guía</th>
+                                <th>SKU / Producto</th>
+                                <th style="color: #16a34a;">Cant.</th>
+                                <th style="color: #16a34a;">Costo Unit. (S/.)</th>
+                                <th style="color: #16a34a;">Total Entrada (S/.)</th>
+                                <th style="color: #dc2626;">Cant.</th>
+                                <th style="color: #dc2626;">Costo Unit. (S/.)</th>
+                                <th style="color: #dc2626;">Total Salida (S/.)</th>
+                                <th style="color: #0077b6;">Stock</th>
+                                <th style="color: #0077b6;">Costo Prom. (S/.)</th>
+                                <th style="color: #0077b6;">Saldo Total (S/.)</th>
+                                <th>Responsable</th>
+                            </tr>
+                        </thead>
+                        <tbody id="kardex-table-body">
+                            <!-- Rellenado dinámico -->
+                        </tbody>
+                    </table>
+                </div>
+
+            </div>
+
+            <!-- ================================================================= -->
+            <!-- VISTA 4: MÁQUINA DE ESCANEO LÁSER & CÁMARA (ISOLATED VIEW)        -->
+            <!-- ================================================================= -->
+            <div id="view-panel-scanner" style="display: none;">
+                <div class="scanner-container-card">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem;">
+                        <div>
+                            <h4 style="font-size: 1.15rem; font-weight: 900; color: var(--text-main);">Máquina de Escaneo & Lector Láser Industrial</h4>
+                            <p id="cam-status-label" style="font-size: 0.825rem; color: var(--text-muted);">Apunte el código con la pistola lectora o active la cámara de visión artificial</p>
+                        </div>
+                        <button class="btn-login-submit btn-animated" style="width: auto; padding: 0.55rem 1.35rem; font-size: 0.85rem; margin-top: 0;" onclick="window.scanner.startCamera()">
+                            Activar Visor de Cámara
+                        </button>
+                    </div>
+
+                    <div class="scanner-viewfinder-box">
+                        <video id="scanner-video" class="scanner-video-feed" autoplay playsinline muted></video>
+                        <div class="laser-scanner-line"></div>
+                        <div class="scanner-aim-target"></div>
+                    </div>
+
+                    <div class="scanner-input-bar">
+                        <input type="text" id="barcode-manual-input" class="search-input-field" style="flex: 1; width: auto; font-family: var(--font-mono); font-size: 0.95rem;" placeholder="Escanear con máquina láser o escribir código (Ej: 7751234567890 y presionar Enter)...">
+                        <button class="btn-login-submit btn-animated" style="width: auto; padding: 0.65rem 1.5rem; margin-top: 0;" onclick="window.scanner.processCode(document.getElementById('barcode-manual-input').value)">
+                            Escanear Código
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ================================================================= -->
+            <!-- VISTA 5: ALERTAS DE STOCK CRÍTICO (ISOLATED VIEW)                 -->
+            <!-- ================================================================= -->
+            <div id="view-panel-alerts" style="display: none;">
+                <div class="section-title-row">
+                    <h3>Centro de Alertas de Stock & Seguridad</h3>
+                    <span>Monitoreo automático de roturas de stock y sobrepeso</span>
+                </div>
+                <div id="alerts-view-list">
+                    <!-- Rellenado dinámico -->
+                </div>
+            </div>
+
+            <!-- ================================================================= -->
+            <!-- VISTA 6: REPORTES VALORIZADOS & AUDITORÍA (ISOLATED VIEW)        -->
+            <!-- ================================================================= -->
+            <div id="view-panel-reports" style="display: none;">
+                <div class="grid-2" style="margin-bottom: 1.5rem;">
+                    <div class="stat-card">
+                        <div>
+                            <div class="stat-label">Valorización Total Almacén</div>
+                            <div id="report-total-val" class="stat-number" style="color: #0077b6;">$0.00</div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div>
+                            <div class="stat-label">Tonelaje Almacenado</div>
+                            <div id="report-total-kg" class="stat-number" style="color: #16a34a;">0.00 Ton</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="inventory-table-card">
+                    <div class="table-top-bar">
+                        <h4>Reporte Ejecutivo de Inventario Valorizado</h4>
+                        <div style="display: flex; gap: 0.5rem;">
+                            <button class="btn-logout btn-animated" onclick="window.reportManager.exportToCSV()">Exportar CSV</button>
+                            <button class="btn-login-submit btn-animated" style="width: auto; margin-top: 0; padding: 0.4rem 1rem; font-size: 0.8rem;" onclick="window.reportManager.printValuedReport()">Imprimir PDF</button>
+                        </div>
+                    </div>
+                    <table class="custom-data-table">
+                        <thead>
+                            <tr>
+                                <th>SKU</th>
+                                <th>Descripción</th>
+                                <th>Categoría</th>
+                                <th>Stock</th>
+                                <th>Peso Unit.</th>
+                                <th>Precio Unit.</th>
+                                <th>Subtotal Valorizado</th>
+                            </tr>
+                        </thead>
+                        <tbody id="reports-summary-table">
+                            <!-- Rellenado dinámico -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ================================================================= -->
+            <!-- VISTA 7: GESTIÓN DE USUARIOS (CRUD COMPLETO)                      -->
+            <!-- ================================================================= -->
+            <div id="view-panel-users" style="display: none;">
+                <div class="inventory-table-card">
+                    <div class="table-top-bar" style="flex-wrap: wrap; gap: 1rem;">
+                        <div>
+                            <h4 style="margin: 0; font-size: 1.1rem; font-weight: 800; color: var(--text-main);">Directorio de Usuarios & Control de Accesos</h4>
+                            <p style="font-size: 0.8rem; color: var(--text-muted); margin: 0.2rem 0 0 0;">Gestión de credenciales, roles operativos y privilegios del almacén.</p>
+                        </div>
+                        <button class="btn-primary-action btn-animated" onclick="window.app.openAddUserModal()">
+                            <span id="icon-plus-slot-user"></span>
+                            <span>+ Registrar Nuevo Usuario</span>
+                        </button>
+                    </div>
+                    <div style="overflow-x: auto;">
+                        <table class="custom-data-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Usuario</th>
+                                    <th>Nombre Completo</th>
+                                    <th>Rol en Almacén</th>
+                                    <th>Estado</th>
+                                    <th style="text-align: right;">Acciones CRUD</th>
+                                </tr>
+                            </thead>
+                            <tbody id="users-table-body">
+                                <!-- Rellenado dinámico -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ================================================================= -->
+            <!-- VISTA 8: MAPA 2D INTERACTIVO DE ALMACÉN & NIVELES DE RACKS        -->
+            <!-- ================================================================= -->
+            <div id="view-panel-warehouse-map" style="display: none;">
+                <!-- SELECTOR DE SECCIONES CON BURBUJAS LUMINOSAS -->
+                <div class="bubble-nav-container">
+                    <button class="bubble-pill-btn bubble-sec-a active" id="tab-sec-A" onclick="window.warehouseMap.setSection('SEC-A')">
+                        <span class="bubble-dot"></span>
+                        <span>🖥️ Sección A: Servidores & Redes</span>
+                    </button>
+                    <button class="bubble-pill-btn bubble-sec-b" id="tab-sec-B" onclick="window.warehouseMap.setSection('SEC-B')">
+                        <span class="bubble-dot"></span>
+                        <span>⚡ Sección B: Microelectrónica</span>
+                    </button>
+                    <button class="bubble-pill-btn bubble-sec-c" id="tab-sec-C" onclick="window.warehouseMap.setSection('SEC-C')">
+                        <span class="bubble-dot"></span>
+                        <span>💻 Sección C: Hardware & Workstations</span>
+                    </button>
+                    <button class="bubble-pill-btn bubble-sec-d" id="tab-sec-D" onclick="window.warehouseMap.setSection('SEC-D')">
+                        <span class="bubble-dot"></span>
+                        <span>🤖 Sección D: Sensores & Robótica</span>
+                    </button>
+                    <button class="bubble-pill-btn bubble-sec-e" id="tab-sec-E" onclick="window.warehouseMap.setSection('SEC-E')">
+                        <span class="bubble-dot"></span>
+                        <span>🔋 Sección E: Eléctrico & UPS</span>
+                    </button>
+                </div>
+
+                <!-- HEADER DINÁMICO DE SECCIÓN -->
+                <div class="inventory-table-card" style="margin-bottom: 1.25rem;">
+                    <div id="warehouse-sec-header"></div>
+                </div>
+
+                <!-- KPIS DE OCUPACIÓN Y PESO -->
+                <div id="warehouse-sec-kpis" class="kardex-summary-kpis"></div>
+
+                <!-- FILTROS DE VISTA DE RACK -->
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.75rem;">
+                    <div style="font-size: 0.85rem; font-weight: 800; text-transform: uppercase; color: var(--text-main); display: flex; align-items: center; gap: 0.4rem;">
+                        <span>📊</span> Visualización Gráfica de Racks & Niveles (Piso 1 al Altillo 4)
+                    </div>
+                    <div class="bubble-filter-group">
+                        <button class="bubble-chip-btn active" onclick="window.warehouseMap.setFilter('ALL', this)">🌐 Todos los Slots</button>
+                        <button class="bubble-chip-btn" onclick="window.warehouseMap.setFilter('OCCUPIED', this)">📦 Solo Ocupados</button>
+                        <button class="bubble-chip-btn" onclick="window.warehouseMap.setFilter('CRITICAL', this)">⚠️ Stock Crítico</button>
+                        <button class="bubble-chip-btn" onclick="window.warehouseMap.setFilter('HEAVY', this)">⚖️ Carga Pesada (>10kg)</button>
+                    </div>
+                </div>
+
+                <!-- GRID DE 4 RACKS CON 4 NIVELES CADA UNO -->
+                <div id="warehouse-racks-grid" class="grid-4" style="align-items: start;"></div>
+            </div>
+
+            <!-- ================================================================= -->
+            <!-- VISTA 9: TRAZABILIDAD POR NÚMEROS DE SERIE (SN / MAC ADDRESS)     -->
+            <!-- ================================================================= -->
+            <div id="view-panel-serials" style="display: none;">
+                <!-- HERO TITLE & ACCIONES -->
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem;">
+                    <div>
+                        <h2 style="font-size: 1.35rem; font-weight: 900; color: var(--text-main); margin: 0;">Trazabilidad por Números de Serie & Garantías</h2>
+                        <p style="font-size: 0.85rem; color: var(--text-muted); margin: 0.25rem 0 0 0;">Control unitario de servidores, GPUs, laptops y switches con MAC Address y estado de RMA.</p>
+                    </div>
+                    <div style="display: flex; gap: 0.75rem;">
+                        <button class="btn-primary-action btn-animated" onclick="window.serialsManager.openRegisterModal()">
+                            <span id="icon-plus-slot-serials"></span>
+                            <span>+ Registrar Número de Serie</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- KPIS SERIALES -->
+                <div id="serials-kpis-summary" class="kardex-summary-kpis"></div>
+
+                <!-- TABLA DE TRAZABILIDAD -->
+                <div class="inventory-table-card">
+                    <div class="table-top-bar" style="flex-wrap: wrap; gap: 1rem;">
+                        <div class="kardex-filter-group" style="flex: 1; min-width: 250px;">
+                            <label class="kardex-filter-label" for="serials-search-input">Buscar por N° Serie / MAC / SKU / Guía:</label>
+                            <input type="text" id="serials-search-input" class="search-input-field" placeholder="Ej. SN-DELL-889021 o 00:14:22..." oninput="window.serialsManager.setSearch(this.value)">
+                        </div>
+                        <div class="kardex-filter-group">
+                            <label class="kardex-filter-label" for="serials-status-filter">Filtrar por Estado:</label>
+                            <select id="serials-status-filter" class="kardex-product-select" onchange="window.serialsManager.setFilter(this.value)">
+                                <option value="ALL">Todos los Estados</option>
+                                <option value="EN_STOCK">🟢 En Stock (Almacén)</option>
+                                <option value="DESPACHADO">📤 Despachado (En Cliente)</option>
+                                <option value="EN_GARANTIA">🛠️ En Garantía / RMA</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div style="overflow-x: auto;">
+                        <table class="custom-data-table">
+                            <thead>
+                                <tr>
+                                    <th>N° de Serie / MAC</th>
+                                    <th>Producto Tecnológico</th>
+                                    <th>Ubicación Almacén</th>
+                                    <th>Estado</th>
+                                    <th>Vencimiento Garantía</th>
+                                    <th>Despacho / Cliente</th>
+                                    <th style="text-align: right;">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="serials-table-body">
+                                <!-- Rellenado dinámico -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ================================================================= -->
+            <!-- VISTA 10: IMPRESOR & GENERADOR DE ETIQUETAS DE CÓDIGOS BARRAS/QR  -->
+            <!-- ================================================================= -->
+            <div id="view-panel-labels" style="display: none;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem;">
+                    <div>
+                        <h2 style="font-size: 1.35rem; font-weight: 900; color: var(--text-main); margin: 0;">Generador & Impresor de Etiquetas Térmicas</h2>
+                        <p style="font-size: 0.85rem; color: var(--text-muted); margin: 0.25rem 0 0 0;">Generación de adhesivos con Código de Barras (Code 128), QR, SKU y Ubicación de Almacén.</p>
+                    </div>
+                    <div>
+                        <button class="btn-primary-action btn-animated" style="background: #10b981;" onclick="window.labelsManager.printNow()">
+                            <span id="icon-print-slot"></span>
+                            <span>🖨️ Imprimir Etiquetas Ahora</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="grid-2" style="align-items: start;">
+                    <!-- CONFIGURACIÓN DE ETIQUETA -->
+                    <div class="inventory-table-card">
+                        <div class="table-top-bar">
+                            <h4>Parámetros del Adhesivo</h4>
+                        </div>
+                        <div style="padding: 1.25rem;">
+                            <div class="login-form-group">
+                                <label class="login-label" for="label-select-product">Seleccionar Producto *</label>
+                                <select id="label-select-product" class="login-input" onchange="window.labelsManager.setProduct(this.value)">
+                                    <!-- Rellenado dinámico -->
+                                </select>
+                            </div>
+
+                            <div class="grid-2" style="margin-bottom: 0;">
+                                <div class="login-form-group">
+                                    <label class="login-label" for="label-copies-input">Copias a Imprimir</label>
+                                    <input type="number" id="label-copies-input" class="login-input" value="1" min="1" max="50" onchange="window.labelsManager.setCopies(this.value)">
+                                </div>
+                                <div class="login-form-group">
+                                    <label class="login-label" for="label-format-select">Formato de Salida</label>
+                                    <select id="label-format-select" class="login-input" onchange="window.labelsManager.setFormat(this.value)">
+                                        <option value="STICKER_70x45">Adhesivo Térmico (70 x 45 mm)</option>
+                                        <option value="SHEET_A4">Hoja Completa A4 (Múltiple)</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div style="background: var(--bg-surface-hover); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 1rem; margin-top: 1rem;">
+                                <div style="font-size: 0.8rem; font-weight: 800; color: var(--text-main); margin-bottom: 0.35rem;">ℹ️ Especificaciones de Impresión</div>
+                                <p style="font-size: 0.775rem; color: var(--text-muted); line-height: 1.4; margin: 0;">
+                                    Compatible con impresoras térmicas Zebra, TSC, Honeywell y Brother. El código QR contiene el enlace de inventario directo para auditorías rápidas con teléfono o lector 2D.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- VISTA PREVIA EN VIVO -->
+                    <div class="inventory-table-card">
+                        <div class="table-top-bar">
+                            <h4>Vista Previa en Tiempo Real</h4>
+                            <span style="font-size: 0.75rem; color: var(--text-muted);">Escala 1:1</span>
+                        </div>
+                        <div style="padding: 1.5rem; background: var(--bg-surface-hover); min-height: 380px; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow-y: auto; max-height: 500px;">
+                            <div id="label-preview-container">
+                                <!-- Renderizado dinámico -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+</div>
+
+<!-- ============================================================================= -->
+<!-- MODAL: OPERACIÓN RÁPIDA (STOCK IN / STOCK OUT) TRAS ESCANEO                   -->
+<!-- ============================================================================= -->
+<div id="scan-action-modal" class="modal-overlay">
+    <div class="modal-dialog">
+        <div class="modal-header-bar">
+            <h3>Operación de Inventario</h3>
+            <button class="btn-close-modal" onclick="window.app.closeModal('scan-action-modal')">✕</button>
+        </div>
+        <div class="modal-content-area">
+            <div style="display: flex; gap: 1rem; margin-bottom: 1.25rem;">
+                <img id="scan-modal-img" src="" alt="Item" class="product-thumb" style="width: 72px; height: 72px; border-radius: 12px;">
+                <div>
+                    <h4 id="scan-modal-title" style="font-size: 1rem; font-weight: 800; color: var(--text-main);">-</h4>
+                    <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.2rem;">
+                        SKU: <span id="scan-modal-sku" class="sku-code-pill">-</span> | Código: <span id="scan-modal-barcode">-</span>
+                    </div>
+                    <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.2rem;">
+                        📍 Ubicación: <strong id="scan-modal-location" class="location-tag-pill">-</strong>
+                    </div>
+                    <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.2rem;">
+                        Peso Unitario: <strong id="scan-modal-weight" style="color: var(--text-main);">-</strong>
+                    </div>
+                </div>
+            </div>
+
+            <div style="background: var(--bg-surface-hover); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 0.85rem 1rem; margin-bottom: 1.25rem;">
+                <div style="display: flex; justify-content: space-between; font-size: 0.85rem;">
+                    <span>Stock Actual:</span>
+                    <strong id="scan-modal-stock" style="color: #0077b6;">-</strong>
+                </div>
+                <div style="display: flex; justify-content: space-between; font-size: 0.85rem; margin-top: 0.35rem;">
+                    <span>Peso Total Operación:</span>
+                    <strong id="scan-modal-total-weight" style="color: #16a34a;">-</strong>
+                </div>
+            </div>
+
+            <input type="hidden" id="scan-target-barcode">
+
+            <div class="login-form-group">
+                <label class="login-label" for="scan-qty-input">Cantidad de Unidades:</label>
+                <input type="number" id="scan-qty-input" class="login-input" value="1" min="1">
+            </div>
+
+            <div class="login-form-group">
+                <label class="login-label" for="scan-guide-input">N° Guía de Remisión o Despacho (Opcional):</label>
+                <input type="text" id="scan-guide-input" class="login-input" placeholder="Ej. GR-2026-0955">
+            </div>
+        </div>
+        <div class="modal-footer-bar">
+            <button class="btn-logout btn-animated" onclick="window.app.closeModal('scan-action-modal')">Cancelar</button>
+            <button class="btn-login-submit btn-animated" style="background: #dc2626; width: auto; margin-top: 0; padding: 0.6rem 1.25rem;" onclick="window.app.executeStockOperation('OUTBOUND')">
+                - Registrar Salida (Despacho)
+            </button>
+            <button class="btn-login-submit btn-animated" style="background: #16a34a; width: auto; margin-top: 0; padding: 0.6rem 1.25rem;" onclick="window.app.executeStockOperation('INBOUND')">
+                + Registrar Entrada (Stock-In)
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- ============================================================================= -->
+<!-- MODAL: REGISTRAR / EDITAR PRODUCTO CON UBICACIÓN EN ALMACÉN (CRUD)            -->
+<!-- ============================================================================= -->
+<div id="add-product-modal" class="modal-overlay">
+    <div class="modal-dialog">
+        <div class="modal-header-bar">
+            <h3 id="product-modal-title">Registrar Nuevo Producto</h3>
+            <button class="btn-close-modal" onclick="window.app.closeModal('add-product-modal')">✕</button>
+        </div>
+        <form id="new-product-form" onsubmit="event.preventDefault(); window.app.saveProduct();">
+            <input type="hidden" id="edit-prod-id">
+            <div class="modal-content-area">
+                <div class="grid-2" style="margin-bottom: 0;">
+                    <div class="login-form-group">
+                        <label class="login-label" for="new-prod-sku">Código SKU *</label>
+                        <input type="text" id="new-prod-sku" class="login-input" required placeholder="CROLL-SRV-205">
+                    </div>
+                    <div class="login-form-group">
+                        <label class="login-label" for="new-prod-barcode">Código de Barras *</label>
+                        <input type="text" id="new-prod-barcode" class="login-input" required placeholder="775988776655">
+                    </div>
+                </div>
+
+                <div class="login-form-group">
+                    <label class="login-label" for="new-prod-name">Nombre del Producto *</label>
+                    <input type="text" id="new-prod-name" class="login-input" required placeholder="Servidor Blade HPE ProLiant Gen10">
+                </div>
+
+                <!-- SECCIÓN DE UBICACIÓN FÍSICA EN ALMACÉN -->
+                <div style="background: var(--bg-surface-hover); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 0.85rem 1rem; margin-bottom: 1rem;">
+                    <div style="font-size: 0.8rem; font-weight: 800; text-transform: uppercase; color: var(--text-main); margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.35rem;">
+                        📍 Asignación de Ubicación Física en Almacén
+                    </div>
+                    
+                    <div class="grid-3" style="margin-bottom: 0.5rem;">
+                        <div class="login-form-group" style="margin-bottom: 0;">
+                            <label class="login-label" for="new-prod-section">Sección / Zona *</label>
+                            <select id="new-prod-section" class="login-input" style="padding-left: 0.6rem; font-size: 0.8rem;" onchange="window.app.updateNewProductLocationPreview()">
+                                <option value="SEC-A">Sección A (Servidores & Redes)</option>
+                                <option value="SEC-B">Sección B (Microelectrónica & IoT)</option>
+                                <option value="SEC-C">Sección C (Hardware & Workstations)</option>
+                                <option value="SEC-D">Sección D (Sensores & Robótica)</option>
+                                <option value="SEC-E">Sección E (Infraestructura Eléctrica)</option>
+                            </select>
+                        </div>
+                        <div class="login-form-group" style="margin-bottom: 0;">
+                            <label class="login-label" for="new-prod-rack">Estante / Rack *</label>
+                            <select id="new-prod-rack" class="login-input" style="padding-left: 0.6rem; font-size: 0.8rem;" onchange="window.app.updateNewProductLocationPreview()">
+                                <option value="EST-01">Estante 01 (EST-01)</option>
+                                <option value="EST-02">Estante 02 (EST-02)</option>
+                                <option value="EST-03">Estante 03 (EST-03)</option>
+                                <option value="EST-04">Estante 04 (EST-04)</option>
+                            </select>
+                        </div>
+                        <div class="login-form-group" style="margin-bottom: 0;">
+                            <label class="login-label" for="new-prod-level">Nivel / Piso *</label>
+                            <select id="new-prod-level" class="login-input" style="padding-left: 0.6rem; font-size: 0.8rem;" onchange="window.app.updateNewProductLocationPreview()">
+                                <option value="NIV-1">Nivel 1 (Piso / Pesado)</option>
+                                <option value="NIV-2">Nivel 2 (Medio / Acceso)</option>
+                                <option value="NIV-3">Nivel 3 (Alto / Gaveta)</option>
+                                <option value="NIV-4">Nivel 4 (Altillo / Reserva)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.775rem; color: var(--text-muted); margin-top: 0.35rem;">
+                        <span>Código de Ubicación Generado:</span>
+                        <span id="new-prod-loc-preview" class="location-tag-pill" style="font-size: 0.75rem;">SEC-A • EST-01 • NIV-1</span>
+                    </div>
+                </div>
+
+                <div class="grid-2" style="margin-bottom: 0;">
+                    <div class="login-form-group">
+                        <label class="login-label" for="new-prod-category">Categoría</label>
+                        <select id="new-prod-category" class="login-input" style="padding-left: 1rem;">
+                            <option value="Servidores & Redes">Servidores & Redes</option>
+                            <option value="Componentes & Electrónica">Componentes & Electrónica</option>
+                            <option value="Hardware & Computación">Hardware & Computación</option>
+                            <option value="Sensores & Automatización">Sensores & Automatización</option>
+                            <option value="Accesorios Eléctricos">Accesorios Eléctricos</option>
+                        </select>
+                    </div>
+                    <div class="login-form-group">
+                        <label class="login-label" for="new-prod-weight">Peso Unitario (Kg) *</label>
+                        <input type="number" step="0.01" id="new-prod-weight" class="login-input" required placeholder="2.50">
+                    </div>
+                </div>
+
+                <div class="grid-3" style="margin-bottom: 0;">
+                    <div class="login-form-group">
+                        <label class="login-label" for="new-prod-price">Precio en Soles (S/.) *</label>
+                        <input type="number" step="0.01" id="new-prod-price" class="login-input" required placeholder="1450.00">
+                    </div>
+                    <div class="login-form-group">
+                        <label class="login-label" for="new-prod-stock">Stock Inicial</label>
+                        <input type="number" id="new-prod-stock" class="login-input" value="10" min="0">
+                    </div>
+                    <div class="login-form-group">
+                        <label class="login-label" for="new-prod-min">Stock Mínimo</label>
+                        <input type="number" id="new-prod-min" class="login-input" value="3" min="0">
+                    </div>
+                </div>
+
+                <div class="login-form-group">
+                    <label class="login-label" for="new-prod-image">URL de Imagen del Producto</label>
+                    <input type="url" id="new-prod-image" class="login-input" placeholder="https://images.unsplash.com/...">
+                </div>
+            </div>
+            <div class="modal-footer-bar">
+                <button type="button" class="btn-logout btn-animated" onclick="window.app.closeModal('add-product-modal')">Cancelar</button>
+                <button type="submit" class="btn-login-submit btn-animated" style="width: auto; margin-top: 0; padding: 0.6rem 1.5rem;">Guardar Producto</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ============================================================================= -->
+<!-- MODAL: GESTIÓN DE USUARIO (CREAR / EDITAR) (CRUD)                             -->
+<!-- ============================================================================= -->
+<div id="user-crud-modal" class="modal-overlay">
+    <div class="modal-dialog">
+        <div class="modal-header-bar">
+            <h3 id="user-modal-title">Registrar Nuevo Usuario</h3>
+            <button class="btn-close-modal" onclick="window.app.closeModal('user-crud-modal')">✕</button>
+        </div>
+        <form id="user-crud-form" onsubmit="event.preventDefault(); window.app.saveUser();">
+            <input type="hidden" id="user-crud-id">
+            <div class="modal-content-area">
+                <div class="grid-2" style="margin-bottom: 0;">
+                    <div class="login-form-group">
+                        <label class="login-label" for="user-crud-username">Usuario (Login) *</label>
+                        <input type="text" id="user-crud-username" class="login-input" required placeholder="ej. jefe_almacen">
+                    </div>
+                    <div class="login-form-group">
+                        <label class="login-label" for="user-crud-password">Contraseña *</label>
+                        <input type="password" id="user-crud-password" class="login-input" required placeholder="••••••••">
+                    </div>
+                </div>
+
+                <div class="login-form-group">
+                    <label class="login-label" for="user-crud-name">Nombre Completo del Usuario *</label>
+                    <input type="text" id="user-crud-name" class="login-input" required placeholder="ej. Ing. Carlos Mendoza">
+                </div>
+
+                <div class="grid-2" style="margin-bottom: 0;">
+                    <div class="login-form-group">
+                        <label class="login-label" for="user-crud-role">Rol en Almacén *</label>
+                        <select id="user-crud-role" class="login-input" style="padding-left: 0.75rem;">
+                            <option value="ADMIN TOTAL">ADMIN TOTAL (Acceso Completo)</option>
+                            <option value="GESTOR ALMACÉN">GESTOR ALMACÉN (Entradas/Salidas/Kardex)</option>
+                            <option value="OPERADOR">OPERADOR (Escaneo & Despachos)</option>
+                            <option value="AUDITOR">AUDITOR (Solo Consulta & Reportes)</option>
+                        </select>
+                    </div>
+                    <div class="login-form-group">
+                        <label class="login-label" for="user-crud-status">Estado de la Cuenta *</label>
+                        <select id="user-crud-status" class="login-input" style="padding-left: 0.75rem;">
+                            <option value="ACTIVO">🟢 ACTIVO</option>
+                            <option value="INACTIVO">🔴 INACTIVO</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer-bar">
+                <button type="button" class="btn-logout btn-animated" onclick="window.app.closeModal('user-crud-modal')">Cancelar</button>
+                <button type="submit" id="btn-save-user-submit" class="btn-login-submit btn-animated" style="width: auto; margin-top: 0; padding: 0.6rem 1.5rem;">
+                    Guardar Usuario
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ============================================================================= -->
+<!-- MODAL: REGISTRAR MOVIMIENTO EN KARDEX                                         -->
+<!-- ============================================================================= -->
+<div id="add-kardex-modal" class="modal-overlay">
+    <div class="modal-dialog">
+        <div class="modal-header-bar">
+            <h3>Registrar Movimiento en Kardex</h3>
+            <button class="btn-close-modal" onclick="window.app.closeModal('add-kardex-modal')">✕</button>
+        </div>
+        <form id="new-kardex-form" onsubmit="event.preventDefault(); window.app.saveNewKardexMovement();">
+            <div class="modal-content-area">
+                <div class="login-form-group">
+                    <label class="login-label" for="kardex-modal-prod">Producto Tecnológico *</label>
+                    <select id="kardex-modal-prod" class="login-input" required onchange="window.app.updateKardexModalProductDetails(this.value)">
+                        <!-- Rellenado dinámico -->
+                    </select>
+                </div>
+
+                <div class="grid-2" style="margin-bottom: 0;">
+                    <div class="login-form-group">
+                        <label class="login-label" for="kardex-modal-type">Tipo de Movimiento *</label>
+                        <select id="kardex-modal-type" class="login-input" required onchange="window.app.handleKardexModalTypeChange(this.value)">
+                            <option value="INBOUND">+ ENTRADA (Compra / Ingreso de Almacén)</option>
+                            <option value="OUTBOUND">- SALIDA (Despacho a Operaciones / Proyectos)</option>
+                            <option value="ADJUSTMENT">~ AJUSTE (Conteo / Corrección de Inventario)</option>
+                        </select>
+                    </div>
+                    <div class="login-form-group">
+                        <label class="login-label" for="kardex-modal-op-type">Concepto / Operación</label>
+                        <select id="kardex-modal-op-type" class="login-input">
+                            <option value="COMPRA_RECEPCION">Compra Local / Recepción Proveedor</option>
+                            <option value="DESPACHO_OPERACION">Despacho para Operaciones / Datacenter</option>
+                            <option value="AJUSTE_INVENTARIO">Ajuste por Auditoría Física</option>
+                            <option value="DEVOLUCION_PROVEEDOR">Devolución a Proveedor / Garantía</option>
+                            <option value="TRANSFERENCIA_RACK">Transferencia entre Racks / Almacenes</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid-2" style="margin-bottom: 0;">
+                    <div class="login-form-group">
+                        <label class="login-label" for="kardex-modal-doc-type">Tipo de Documento</label>
+                        <select id="kardex-modal-doc-type" class="login-input">
+                            <option value="GUIA_REMISIÓN">Guía de Remisión (GR)</option>
+                            <option value="FACTURA_ELECTRONICA">Factura Electrónica (FE)</option>
+                            <option value="VALE_SALIDA">Vale de Salida de Almacén</option>
+                            <option value="ORDEN_COMPRA">Orden de Compra (OC)</option>
+                            <option value="ACTA_AUDITORIA">Acta de Conteo Físico</option>
+                        </select>
+                    </div>
+                    <div class="login-form-group">
+                        <label class="login-label" for="kardex-modal-doc-num">N° de Documento / Guía *</label>
+                        <input type="text" id="kardex-modal-doc-num" class="login-input" required placeholder="GR-2026-1045 / F001-0941">
+                    </div>
+                </div>
+
+                <div class="grid-2" style="margin-bottom: 0;">
+                    <div class="login-form-group">
+                        <label class="login-label" for="kardex-modal-qty">Cantidad (Unidades) *</label>
+                        <input type="number" id="kardex-modal-qty" class="login-input" min="1" value="1" required oninput="window.app.calculateKardexModalTotals()">
+                    </div>
+                    <div class="login-form-group">
+                        <label class="login-label" for="kardex-modal-cost">Costo Unitario en Soles (S/.) *</label>
+                        <input type="number" step="0.01" id="kardex-modal-cost" class="login-input" required oninput="window.app.calculateKardexModalTotals()">
+                    </div>
+                </div>
+
+                <!-- CAJA DE CÁLCULO EN TIEMPO REAL -->
+                <div style="background: var(--bg-surface-hover); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 0.85rem 1rem; margin-bottom: 1rem;">
+                    <div style="display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 0.35rem;">
+                        <span>Stock Actual:</span>
+                        <strong id="kardex-modal-preview-current-stock" style="color: var(--text-main);">-</strong>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 0.35rem;">
+                        <span>Stock Resultante:</span>
+                        <strong id="kardex-modal-preview-result-stock" style="color: #0077b6;">-</strong>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 0.35rem;">
+                        <span>Importe Total Operación:</span>
+                        <strong id="kardex-modal-preview-total-val" style="color: #16a34a;">S/. 0.00</strong>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; font-size: 0.85rem;">
+                        <span>Peso Total Transferido:</span>
+                        <strong id="kardex-modal-preview-total-kg" style="color: #e67e22;">0.0 kg</strong>
+                    </div>
+                </div>
+
+                <div class="grid-2" style="margin-bottom: 0;">
+                    <div class="login-form-group">
+                        <label class="login-label" for="kardex-modal-dest">Origen / Destino</label>
+                        <input type="text" id="kardex-modal-dest" class="login-input" placeholder="Datacenter Tier III / Rack A-01">
+                    </div>
+                    <div class="login-form-group">
+                        <label class="login-label" for="kardex-modal-operator">Operador / Responsable</label>
+                        <input type="text" id="kardex-modal-operator" class="login-input" value="Administrador Croll">
+                    </div>
+                </div>
+
+                <div class="login-form-group">
+                    <label class="login-label" for="kardex-modal-notes">Notas / Observaciones</label>
+                    <input type="text" id="kardex-modal-notes" class="login-input" placeholder="Motivo del ingreso o despacho...">
+                </div>
+            </div>
+            <div class="modal-footer-bar">
+                <button type="button" class="btn-logout btn-animated" onclick="window.app.closeModal('add-kardex-modal')">Cancelar</button>
+                <button type="submit" id="btn-kardex-submit" class="btn-login-submit btn-animated" style="width: auto; margin-top: 0; padding: 0.6rem 1.5rem; background: #16a34a;">
+                    Registrar en Kardex
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ============================================================================= -->
+<!-- MODAL: INSPECTOR DE BAHÍA / SLOT EN MAPA 2D                                   -->
+<!-- ============================================================================= -->
+<div id="slot-inspector-modal" class="modal-overlay">
+    <div class="modal-dialog">
+        <div class="modal-header-bar">
+            <h3 id="slot-inspect-title">📍 Detalle de Ubicación en Almacén</h3>
+            <button class="btn-close-modal" onclick="window.app.closeModal('slot-inspector-modal')">✕</button>
+        </div>
+        <div class="modal-content-area">
+            <div style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 1rem;">
+                Productos y equipos almacenados físicamente en este nivel del rack:
+            </div>
+            <div id="slot-inspect-items-list">
+                <!-- Rellenado dinámico -->
+            </div>
+        </div>
+        <div class="modal-footer-bar">
+            <button type="button" class="btn-logout btn-animated" onclick="window.app.closeModal('slot-inspector-modal')">Cerrar</button>
+        </div>
+    </div>
+</div>
+
+<!-- ============================================================================= -->
+<!-- MODAL: IMPRESIÓN RÁPIDA DE ETIQUETA ADHESIVA                                  -->
+<!-- ============================================================================= -->
+<div id="print-label-modal" class="modal-overlay">
+    <div class="modal-dialog">
+        <div class="modal-header-bar">
+            <h3>🏷️ Impresor de Etiqueta Térmica</h3>
+            <button class="btn-close-modal" onclick="window.app.closeModal('print-label-modal')">✕</button>
+        </div>
+        <div class="modal-content-area">
+            <div class="login-form-group">
+                <label class="login-label" for="label-select-product-modal">Producto Tecnológico</label>
+                <select id="label-select-product" class="login-input" onchange="window.labelsManager.setProduct(this.value)">
+                    <!-- Rellenado dinámico -->
+                </select>
+            </div>
+
+            <div class="grid-2" style="margin-bottom: 0.75rem;">
+                <div class="login-form-group">
+                    <label class="login-label" for="label-copies-modal">Copias</label>
+                    <input type="number" id="label-copies-modal" class="login-input" value="1" min="1" max="20" onchange="window.labelsManager.setCopies(this.value)">
+                </div>
+                <div class="login-form-group">
+                    <label class="login-label" for="label-fmt-modal">Formato</label>
+                    <select id="label-fmt-modal" class="login-input" onchange="window.labelsManager.setFormat(this.value)">
+                        <option value="STICKER_70x45">Adhesivo (70x45mm)</option>
+                        <option value="SHEET_A4">Hoja A4</option>
+                    </select>
+                </div>
+            </div>
+
+            <div style="background: var(--bg-surface-hover); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 1.25rem; display: flex; justify-content: center; align-items: center; max-height: 280px; overflow-y: auto;">
+                <div id="label-preview-container">
+                    <!-- Vista previa en vivo -->
+                </div>
+            </div>
+        </div>
+        <div class="modal-footer-bar">
+            <button type="button" class="btn-logout btn-animated" onclick="window.app.closeModal('print-label-modal')">Cancelar</button>
+            <button type="button" class="btn-login-submit btn-animated" style="width: auto; margin-top: 0; padding: 0.6rem 1.5rem; background: #10b981;" onclick="window.labelsManager.printNow()">
+                🖨️ Imprimir Etiqueta
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- ============================================================================= -->
+<!-- MODAL: REGISTRAR NÚMERO DE SERIE / MAC & GARANTÍA                             -->
+<!-- ============================================================================= -->
+<div id="add-serial-modal" class="modal-overlay">
+    <div class="modal-dialog">
+        <div class="modal-header-bar">
+            <h3>🔢 Registrar Serial & Garantía</h3>
+            <button class="btn-close-modal" onclick="window.app.closeModal('add-serial-modal')">✕</button>
+        </div>
+        <form id="new-serial-form" onsubmit="event.preventDefault(); window.serialsManager.saveNewSerial();">
+            <div class="modal-content-area">
+                <div class="login-form-group">
+                    <label class="login-label" for="new-serial-prod">Equipo / Hardware *</label>
+                    <select id="new-serial-prod" class="login-input" required>
+                        <!-- Rellenado dinámico -->
+                    </select>
+                </div>
+
+                <div class="grid-2" style="margin-bottom: 0;">
+                    <div class="login-form-group">
+                        <label class="login-label" for="new-serial-number">N° de Serie (SN) *</label>
+                        <input type="text" id="new-serial-number" class="login-input" required placeholder="SN-DELL-883921-PE">
+                    </div>
+                    <div class="login-form-group">
+                        <label class="login-label" for="new-serial-mac">Dirección MAC (Opcional)</label>
+                        <input type="text" id="new-serial-mac" class="login-input" placeholder="00:14:22:01:23:45">
+                    </div>
+                </div>
+
+                <div class="grid-2" style="margin-bottom: 0;">
+                    <div class="login-form-group">
+                        <label class="login-label" for="new-serial-warranty">Vencimiento Garantía *</label>
+                        <input type="date" id="new-serial-warranty" class="login-input" value="2028-10-15" required>
+                    </div>
+                    <div class="login-form-group">
+                        <label class="login-label" for="new-serial-years">Años de Cobertura</label>
+                        <input type="number" id="new-serial-years" class="login-input" value="3" min="1" max="10">
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer-bar">
+                <button type="button" class="btn-logout btn-animated" onclick="window.app.closeModal('add-serial-modal')">Cancelar</button>
+                <button type="submit" class="btn-login-submit btn-animated" style="width: auto; margin-top: 0; padding: 0.6rem 1.5rem;">
+                    Guardar Serial
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- TOAST CONTAINER -->
+<div id="toast-container" class="toast-msg-container"></div>
+
+<!-- JAVASCRIPT MODULES -->
+<script src="js/icons.js"></script>
+<script src="js/inventory.js"></script>
+<script src="js/kardex.js"></script>
+<script src="js/warehouse-map.js"></script>
+<script src="js/serials.js"></script>
+<script src="js/labels.js"></script>
+<script src="js/alerts.js"></script>
+<script src="js/scanner.js"></script>
+<script src="js/stats.js"></script>
+<script src="js/reports.js"></script>
+<script src="js/app.js"></script>
+
+</body>
+</html>

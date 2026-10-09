@@ -1,0 +1,1071 @@
+/* ==============================================================================
+   INVENTARIOS CROLL - SISTEMA DE DISEÑO EMPRESARIAL
+   Inspirado en la Arquitectura Operativa Minera e Industrial (Minsur S.A.)
+   ============================================================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap');
+
+:root {
+    /* MODO CLARO (MINSUR PLATINUM / POR DEFECTO PARA EL DASHBOARD) */
+    --bg-app: #f0f4f8;
+    --bg-surface: #ffffff;
+    --bg-surface-hover: #f8fafc;
+    --bg-sidebar: #0e1e32;
+    --bg-sidebar-hover: rgba(255, 255, 255, 0.08);
+    --bg-sidebar-active: linear-gradient(135deg, #e67e22, #d35400);
+    
+    --border-subtle: #e2e8f0;
+    --border-sidebar: rgba(255, 255, 255, 0.08);
+    
+    --text-main: #0f172a;
+    --text-muted: #64748b;
+    --text-sidebar: #cbd5e1;
+    --text-sidebar-muted: #94a3b8;
+    --text-sidebar-header: #f59e0b;
+    
+    --primary-blue: #0077b6;
+    --primary-gradient: linear-gradient(135deg, #0077b6, #0096c7, #00b4d8);
+    --amber-accent: #e67e22;
+    --emerald-accent: #10b981;
+    --rose-accent: #ef4444;
+    --purple-accent: #8b5cf6;
+    
+    --radius-sm: 8px;
+    --radius-md: 14px;
+    --radius-lg: 22px;
+    --radius-full: 9999px;
+    
+    --shadow-card: 0 4px 20px rgba(0, 0, 0, 0.04), 0 1px 3px rgba(0, 0, 0, 0.02);
+    --shadow-hover: 0 10px 25px rgba(0, 0, 0, 0.08);
+    --shadow-auth: 0 25px 60px rgba(0, 0, 0, 0.45);
+    
+    --font-sans: 'Plus Jakarta Sans', -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+    --transition-fast: 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+    --transition-smooth: 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* TEMA NEGRO PURO / OBSIDIAN DARK */
+[data-theme="dark"] {
+    --bg-app: #070a10;
+    --bg-surface: #0f141e;
+    --bg-surface-hover: #161e2e;
+    --bg-sidebar: #090e17;
+    --bg-sidebar-hover: rgba(255, 255, 255, 0.06);
+    
+    --border-subtle: rgba(255, 255, 255, 0.08);
+    --border-sidebar: rgba(255, 255, 255, 0.06);
+    
+    --text-main: #f8fafc;
+    --text-muted: #94a3b8;
+    --text-sidebar: #cbd5e1;
+    
+    --primary-blue: #0284c7;
+    --primary-gradient: linear-gradient(135deg, #0369a1, #0284c7, #0ea5e9);
+    --shadow-card: 0 4px 20px rgba(0, 0, 0, 0.3);
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: var(--font-sans);
+    background-color: var(--bg-app);
+    color: var(--text-main);
+    min-height: 100vh;
+    overflow-x: hidden;
+    transition: background-color var(--transition-smooth), color var(--transition-smooth);
+}
+
+/* ==============================================================================
+   PANTALLA 1: PORTAL DE INICIO DE SESIÓN (LOGIN MINSUR STYLE)
+   ============================================================================== */
+.login-screen-wrapper {
+    min-height: 100vh;
+    width: 100vw;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle at center, rgba(14, 30, 50, 0.85) 0%, rgba(5, 11, 20, 0.98) 100%),
+                url('https://images.unsplash.com/photo-1578885136359-16c8bd4d3a8e?w=1600&auto=format&fit=crop&q=80') center/cover no-repeat;
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 500;
+    padding: 1.5rem;
+}
+
+.login-card {
+    background: #ffffff;
+    width: 100%;
+    max-width: 440px;
+    border-radius: 28px;
+    padding: 2.25rem 2.25rem 2rem;
+    box-shadow: var(--shadow-auth);
+    position: relative;
+    animation: loginCardAppear 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes loginCardAppear {
+    from { opacity: 0; transform: translateY(20px) scale(0.96); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.login-back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--primary-blue);
+    text-decoration: none;
+    cursor: pointer;
+    margin-bottom: 1.25rem;
+    transition: transform var(--transition-fast);
+}
+
+.login-back-link:hover {
+    transform: translateX(-3px);
+}
+
+.login-logo-wrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    margin-bottom: 1.75rem;
+}
+
+.login-logo-circle {
+    width: 76px;
+    height: 76px;
+    border-radius: 50%;
+    border: 3px solid #f59e0b;
+    box-shadow: 0 0 0 4px #0e1e32, 0 8px 16px rgba(0,0,0,0.15);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #0e1e32;
+    margin-bottom: 0.85rem;
+    overflow: hidden;
+}
+
+.login-logo-circle img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.login-title {
+    font-size: 1.45rem;
+    font-weight: 900;
+    color: #0e1e32;
+    letter-spacing: -0.02em;
+}
+
+.login-subtitle {
+    font-size: 0.825rem;
+    font-weight: 700;
+    color: #0284c7;
+    margin-top: 0.2rem;
+}
+
+.login-form-group {
+    margin-bottom: 1.25rem;
+}
+
+.login-label {
+    display: block;
+    font-size: 0.825rem;
+    font-weight: 700;
+    color: #334155;
+    margin-bottom: 0.4rem;
+}
+
+.login-input-container {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.login-input-icon {
+    position: absolute;
+    left: 14px;
+    color: #94a3b8;
+    pointer-events: none;
+    display: flex;
+}
+
+.login-input {
+    width: 100%;
+    background: #f8fafc;
+    border: 1.5px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 0.75rem 1rem 0.75rem 2.65rem;
+    font-size: 0.9rem;
+    font-family: inherit;
+    color: #0f172a;
+    outline: none;
+    transition: all var(--transition-fast);
+}
+
+.login-input:focus {
+    background: #ffffff;
+    border-color: #0077b6;
+    box-shadow: 0 0 0 3px rgba(0, 119, 182, 0.15);
+}
+
+.btn-login-submit {
+    width: 100%;
+    background: linear-gradient(135deg, #0088cc, #0077b6);
+    color: #ffffff;
+    border: none;
+    border-radius: 12px;
+    padding: 0.85rem;
+    font-size: 0.95rem;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    box-shadow: 0 6px 20px rgba(0, 119, 182, 0.35);
+    margin-top: 1.5rem;
+    transition: all var(--transition-fast);
+}
+
+.btn-login-submit:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px rgba(0, 119, 182, 0.45);
+    filter: brightness(1.06);
+}
+
+.btn-login-submit:active {
+    transform: translateY(1px) scale(0.99);
+}
+
+.login-footer-text {
+    text-align: center;
+    font-size: 0.725rem;
+    color: #94a3b8;
+    margin-top: 1.75rem;
+    font-weight: 500;
+}
+
+/* ==============================================================================
+   PANTALLA 2: DASHBOARD MINSUR STYLE (SIDEBAR + MAIN CONTENT)
+   ============================================================================== */
+.dashboard-layout {
+    display: flex;
+    min-height: 100vh;
+    width: 100%;
+}
+
+/* SIDEBAR IZQUIERDA */
+.sidebar {
+    width: 270px;
+    background: var(--bg-sidebar);
+    color: var(--text-sidebar);
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    border-right: 1px solid var(--border-sidebar);
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+    z-index: 40;
+}
+
+.sidebar-header {
+    padding: 1.75rem 1.25rem 1.25rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    border-bottom: 1px solid var(--border-sidebar);
+}
+
+.sidebar-logo {
+    width: 68px;
+    height: 68px;
+    border-radius: 50%;
+    border: 3px solid #f59e0b;
+    box-shadow: 0 0 0 3px #08111d, 0 4px 12px rgba(0,0,0,0.3);
+    margin-bottom: 0.75rem;
+    object-fit: cover;
+    background: #08111d;
+}
+
+.sidebar-brand-title {
+    font-size: 1.15rem;
+    font-weight: 900;
+    color: #ffffff;
+    letter-spacing: -0.01em;
+}
+
+.sidebar-brand-sub {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: #94a3b8;
+    letter-spacing: 0.05em;
+}
+
+.sidebar-menu {
+    padding: 1rem 0.85rem 2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.sidebar-section-title {
+    font-size: 0.7rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    color: var(--text-sidebar-header);
+    letter-spacing: 0.08em;
+    padding: 1rem 0.75rem 0.4rem;
+}
+
+.sidebar-item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.7rem 0.85rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-sidebar);
+    text-decoration: none;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all var(--transition-fast);
+}
+
+.sidebar-item:hover {
+    background: var(--bg-sidebar-hover);
+    color: #ffffff;
+    transform: translateX(3px);
+}
+
+.sidebar-item.active {
+    background: var(--bg-sidebar-active);
+    color: #ffffff;
+    font-weight: 700;
+    box-shadow: 0 4px 15px rgba(230, 126, 34, 0.35);
+}
+
+.sidebar-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+/* CONTENIDO PRINCIPAL */
+.main-wrapper {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+/* TOP HEADER */
+.top-header {
+    background: var(--bg-surface);
+    border-bottom: 1px solid var(--border-subtle);
+    padding: 0.85rem 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+}
+
+.top-header-left {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+}
+
+.top-header-logo-mini {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: 2px solid #0077b6;
+    object-fit: cover;
+}
+
+.top-header-title h2 {
+    font-size: 1.05rem;
+    font-weight: 800;
+    color: var(--text-main);
+}
+
+.top-header-title p {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+}
+
+.top-header-right {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.btn-logout {
+    background: transparent;
+    border: 1px solid var(--border-subtle);
+    color: var(--text-main);
+    padding: 0.45rem 0.85rem;
+    border-radius: 10px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    transition: all var(--transition-fast);
+}
+
+.btn-logout:hover {
+    background: #fee2e2;
+    border-color: #fca5a5;
+    color: #dc2626;
+}
+
+/* ÁREA DE CONTENIDO PRINCIPAL */
+.content-body {
+    padding: 2rem 2.25rem 4rem;
+    max-width: 1440px;
+    width: 100%;
+    margin: 0 auto;
+}
+
+/* HERO BANNER (AZUL MINSUR STYLE) */
+.hero-banner {
+    background: var(--primary-gradient);
+    color: #ffffff;
+    border-radius: 20px;
+    padding: 2rem 2.25rem;
+    box-shadow: 0 10px 30px rgba(0, 119, 182, 0.25);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 2rem;
+    position: relative;
+    overflow: hidden;
+}
+
+.hero-banner-content {
+    max-width: 720px;
+}
+
+.banner-tag {
+    font-size: 0.75rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    color: #e0f2fe;
+    letter-spacing: 0.08em;
+    margin-bottom: 0.4rem;
+}
+
+.banner-title {
+    font-size: 1.85rem;
+    font-weight: 900;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    margin-bottom: 0.5rem;
+}
+
+.banner-sub {
+    font-size: 0.875rem;
+    color: #e0f2fe;
+    line-height: 1.5;
+}
+
+.banner-date-badge {
+    background: rgba(255, 255, 255, 0.18);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    padding: 0.55rem 1.15rem;
+    border-radius: var(--radius-full);
+    font-size: 0.825rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: #ffffff;
+}
+
+/* SECCIÓN: RESUMEN ESTADÍSTICO GENERAL */
+.section-title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1.25rem;
+}
+
+.section-title-row h3 {
+    font-size: 1.2rem;
+    font-weight: 800;
+    color: var(--text-main);
+}
+
+.section-title-row span {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+}
+
+/* STAT CARDS (4 COLUMNAS) */
+.stat-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: 18px;
+    padding: 1.35rem 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    box-shadow: var(--shadow-card);
+    transition: all var(--transition-fast);
+}
+
+.stat-card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-hover);
+}
+
+.stat-icon-wrapper {
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.stat-icon-blue { background: #e0f2fe; color: #0284c7; }
+.stat-icon-amber { background: #fef3c7; color: #d97706; }
+.stat-icon-green { background: #dcfce7; color: #16a34a; }
+.stat-icon-purple { background: #f3e8ff; color: #9333ea; }
+
+.stat-label {
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    letter-spacing: 0.05em;
+    margin-bottom: 0.2rem;
+}
+
+.stat-number {
+    font-size: 1.75rem;
+    font-weight: 900;
+    color: var(--text-main);
+    font-family: var(--font-mono);
+}
+
+/* SECCIÓN: CONSULTAR SECCIÓN OPERATIVA ESPECÍFICA */
+.area-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: 16px;
+    padding: 1.15rem 1.35rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: var(--shadow-card);
+    cursor: pointer;
+    transition: all var(--transition-fast);
+}
+
+.area-card:hover {
+    transform: translateY(-2px);
+    border-color: #0077b6;
+    box-shadow: var(--shadow-hover);
+}
+
+.area-info {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+}
+
+.area-icon {
+    color: #0077b6;
+    display: flex;
+}
+
+.area-name {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--text-main);
+}
+
+.area-link {
+    font-size: 0.825rem;
+    font-weight: 700;
+    color: #0077b6;
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+}
+
+/* ANIMACIONES DE BOTONES */
+.btn-animated {
+    position: relative;
+    overflow: hidden;
+    transition: all var(--transition-fast);
+}
+
+.btn-animated:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(0, 119, 182, 0.25);
+}
+
+.btn-animated:active {
+    transform: translateY(1px);
+}
+
+/* ==============================================================================
+   ESTILOS ESPECIALES DE KARDEX VALORIZADO Y FÍSICO (SUNAT / CONTABILIDAD)
+   ============================================================================== */
+.kardex-summary-kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1.25rem;
+    margin-bottom: 1.5rem;
+}
+
+.kardex-kpi-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    padding: 1.15rem 1.25rem;
+    box-shadow: var(--shadow-card);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    transition: transform var(--transition-fast);
+}
+
+.kardex-kpi-card:hover {
+    transform: translateY(-2px);
+}
+
+.kardex-kpi-title {
+    font-size: 0.775rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+    margin-bottom: 0.35rem;
+}
+
+.kardex-kpi-val {
+    font-size: 1.35rem;
+    font-weight: 900;
+    font-family: var(--font-mono);
+    color: var(--text-main);
+}
+
+.kardex-kpi-sub {
+    font-size: 0.775rem;
+    color: var(--text-muted);
+    margin-top: 0.25rem;
+}
+
+/* TABLA DUAL HEADER KARDEX */
+.kardex-data-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 0.8rem;
+    text-align: left;
+}
+
+.kardex-data-table thead tr.main-group-header th {
+    background: var(--bg-surface-hover);
+    color: var(--text-main);
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 0.75rem 0.5rem;
+    border-bottom: 2px solid var(--border-subtle);
+    border-right: 1px solid var(--border-subtle);
+    text-align: center;
+}
+
+.kardex-data-table thead tr.sub-column-header th {
+    background: var(--bg-surface);
+    color: var(--text-muted);
+    font-weight: 700;
+    font-size: 0.75rem;
+    padding: 0.65rem 0.6rem;
+    border-bottom: 1px solid var(--border-subtle);
+    border-right: 1px solid var(--border-subtle);
+    white-space: nowrap;
+}
+
+.kardex-data-table tbody td {
+    padding: 0.75rem 0.6rem;
+    border-bottom: 1px solid var(--border-subtle);
+    border-right: 1px solid var(--border-subtle);
+    color: var(--text-main);
+    font-size: 0.8rem;
+}
+
+.kardex-data-table tbody tr:hover td {
+    background-color: var(--bg-surface-hover);
+}
+
+.th-group-doc { border-top: 3px solid #64748b !important; }
+.th-group-in { border-top: 3px solid #16a34a !important; background: rgba(22, 163, 74, 0.06) !important; color: #16a34a !important; }
+.th-group-out { border-top: 3px solid #dc2626 !important; background: rgba(220, 38, 38, 0.06) !important; color: #dc2626 !important; }
+.th-group-bal { border-top: 3px solid #0077b6 !important; background: rgba(0, 119, 182, 0.06) !important; color: #0077b6 !important; }
+
+.td-in-highlight {
+    color: #16a34a;
+    font-weight: 700;
+    font-family: var(--font-mono);
+}
+
+.td-out-highlight {
+    color: #dc2626;
+    font-weight: 700;
+    font-family: var(--font-mono);
+}
+
+.td-bal-highlight {
+    color: #0077b6;
+    font-weight: 800;
+    font-family: var(--font-mono);
+}
+
+.kardex-badge-op {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.2rem 0.55rem;
+    border-radius: var(--radius-sm);
+    font-size: 0.725rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+}
+
+.kardex-badge-in {
+    background: rgba(22, 163, 74, 0.12);
+    color: #16a34a;
+    border: 1px solid rgba(22, 163, 74, 0.25);
+}
+
+.kardex-badge-out {
+    background: rgba(220, 38, 38, 0.12);
+    color: #dc2626;
+    border: 1px solid rgba(220, 38, 38, 0.25);
+}
+
+.kardex-badge-adj {
+    background: rgba(245, 158, 11, 0.12);
+    color: #f59e0b;
+    border: 1px solid rgba(245, 158, 11, 0.25);
+}
+
+.location-tag-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.25rem 0.6rem;
+    border-radius: var(--radius-sm);
+    font-size: 0.75rem;
+    font-weight: 700;
+    font-family: var(--font-mono);
+    background: rgba(0, 119, 182, 0.08);
+    color: #0077b6;
+    border: 1px solid rgba(0, 119, 182, 0.2);
+    letter-spacing: 0.02em;
+}
+
+[data-theme="dark"] .location-tag-pill {
+    background: rgba(2, 132, 199, 0.15);
+    color: #38bdf8;
+    border-color: rgba(56, 189, 248, 0.25);
+}
+
+/* ==============================================================================
+   MAPA 2D INTERACTIVO DE ALMACÉN & BAHÍAS DE RACKS
+   ============================================================================== */
+.warehouse-rack-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    padding: 1.25rem;
+    box-shadow: var(--shadow-card);
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    transition: transform var(--transition-fast);
+}
+
+.warehouse-rack-card:hover {
+    border-color: #0077b6;
+}
+
+.warehouse-rack-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border-subtle);
+    padding-bottom: 0.75rem;
+}
+
+.warehouse-rack-title {
+    font-size: 1.1rem;
+    font-weight: 900;
+    color: var(--text-main);
+    letter-spacing: 0.02em;
+}
+
+.warehouse-rack-sub {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+}
+
+.rack-load-bar-bg {
+    width: 90px;
+    height: 6px;
+    background: var(--border-subtle);
+    border-radius: 999px;
+    overflow: hidden;
+    margin-top: 0.25rem;
+}
+
+.rack-load-bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.3s ease;
+}
+
+.warehouse-levels-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.warehouse-level-slot {
+    background: var(--bg-surface-hover);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+    padding: 0.75rem;
+    cursor: pointer;
+    transition: all var(--transition-fast);
+    position: relative;
+}
+
+.warehouse-level-slot:hover {
+    border-color: #0077b6;
+    background: rgba(0, 119, 182, 0.05);
+    transform: translateX(3px);
+}
+
+.warehouse-level-slot.slot-empty {
+    border-style: dashed;
+    opacity: 0.75;
+}
+
+.slot-header-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.45rem;
+}
+
+.slot-badge-lvl {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.slot-lvl-code {
+    font-size: 0.75rem;
+    font-weight: 800;
+    font-family: var(--font-mono);
+    color: #0077b6;
+    background: rgba(0, 119, 182, 0.1);
+    padding: 0.15rem 0.4rem;
+    border-radius: 4px;
+}
+
+.slot-lvl-desc {
+    font-size: 0.725rem;
+    color: var(--text-muted);
+}
+
+.slot-meta-tag {
+    font-size: 0.725rem;
+}
+
+.slot-product-pill {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: 6px;
+    padding: 0.45rem 0.6rem;
+    margin-top: 0.35rem;
+    font-size: 0.775rem;
+}
+
+.slot-product-critical {
+    border-color: rgba(220, 38, 38, 0.4);
+    background: rgba(220, 38, 38, 0.04);
+}
+
+.slot-prod-name {
+    font-weight: 700;
+    color: var(--text-main);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 170px;
+}
+
+.slot-prod-qty {
+    font-weight: 800;
+    font-family: var(--font-mono);
+    color: #10b981;
+}
+
+.slot-prod-qty.qty-low {
+    color: #ef4444;
+}
+
+/* ==============================================================================
+   ETIQUETAS TÉRMICAS & CÓDIGOS DE BARRAS / QR PARA IMPRESIÓN
+   ============================================================================== */
+.printable-thermal-label {
+    background: #ffffff;
+    color: #000000;
+    border: 2px solid #0f172a;
+    border-radius: 8px;
+    padding: 10px 14px;
+    width: 320px;
+    box-sizing: border-box;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+    margin: 0 auto 12px auto;
+}
+
+.label-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1.5px solid #000;
+    padding-bottom: 4px;
+    margin-bottom: 6px;
+}
+
+.label-brand {
+    font-size: 9px;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    color: #000000;
+}
+
+.label-code-type {
+    font-size: 8px;
+    font-weight: 800;
+    background: #000;
+    color: #fff;
+    padding: 1px 4px;
+    border-radius: 2px;
+}
+
+.label-prod-title {
+    font-size: 11px;
+    font-weight: 800;
+    color: #000;
+    line-height: 1.2;
+    margin-bottom: 4px;
+    white-space: normal;
+}
+
+.label-sku-box {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.label-mini-lbl {
+    font-size: 8px;
+    font-weight: 700;
+    color: #475569;
+}
+
+.label-sku-val {
+    font-size: 11px;
+    font-family: 'Courier New', monospace;
+    font-weight: 900;
+    letter-spacing: 0.05em;
+}
+
+.label-qr-wrap {
+    flex-shrink: 0;
+}
+
+.label-barcode-wrapper {
+    margin: 6px 0;
+    text-align: center;
+}
+
+.label-location-footer {
+    border-top: 1.5px dashed #000;
+    padding-top: 4px;
+    margin-top: 4px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 9px;
+}
+
+.label-location-footer .loc-pin {
+    font-weight: 800;
+}
+
+.label-location-footer .loc-val {
+    font-family: 'Courier New', monospace;
+    font-weight: 900;
+    background: #e2e8f0;
+    padding: 1px 5px;
+    border-radius: 3px;
+}
+
+@media print {
+    body * {
+        visibility: hidden;
+    }
+    #label-preview-container, #label-preview-container * {
+        visibility: visible;
+    }
+    #label-preview-container {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 15px;
+        padding: 10px;
+    }
+    .printable-thermal-label {
+        page-break-inside: avoid;
+        box-shadow: none !important;
+        border: 1.5px solid #000 !important;
+    }
+}
+
+
+
