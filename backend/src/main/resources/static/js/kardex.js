@@ -396,14 +396,21 @@ class KardexManager {
         const balanceTotalValue = balanceQty * balanceCostAvg;
         const totalWeightKg = qty * prod.unitWeightKg;
 
+        const opLabels = {
+            COMPRA_RECEPCION: "Compra / Recepción",
+            DESPACHO_OPERACION: "Despacho a Operaciones",
+            AJUSTE_INVENTARIO: "Ajuste de Inventario",
+            DEVOLUCION_PROVEEDOR: "Devolución / Garantía",
+            TRANSFERENCIA_RACK: "Transferencia entre Racks"
+        };
+        const resolvedOpType = operationType || (type === "INBOUND" ? "COMPRA_RECEPCION" : (type === "OUTBOUND" ? "DESPACHO_OPERACION" : "AJUSTE_INVENTARIO"));
+
         const newMov = {
             id: movId,
             date: dateStr,
             type,
-            operationType: operationType || (type === "INBOUND" ? "COMPRA_RECEPCION" : "DESPACHO_OPERACION"),
-            operationLabel: operationType === "COMPRA_RECEPCION" ? "Compra / Recepción" : 
-                           (operationType === "DESPACHO_OPERACION" ? "Despacho a Operaciones" : 
-                           (operationType === "AJUSTE_INVENTARIO" ? "Ajuste de Inventario" : "Movimiento")),
+            operationType: resolvedOpType,
+            operationLabel: opLabels[resolvedOpType] || "Movimiento de Almacén",
             productId: prod.id,
             sku: prod.sku,
             productName: prod.name,
@@ -428,6 +435,23 @@ class KardexManager {
         // Actualizar Stock de producto
         const delta = type === "INBOUND" ? qty : (type === "OUTBOUND" ? -qty : (qty - prevStock));
         window.inventoryManager.updateStock(prod.id, delta);
+
+        // Generar alerta automática si quedó agotado o en stock crítico
+        if (window.alertManager && (resultingStock === 0 || resultingStock <= prod.stockMin)) {
+            const existsActive = window.alertManager.getActiveAlerts().some(a => a.sku === prod.sku);
+            if (!existsActive) {
+                window.alertManager.addAlert({
+                    sku: prod.sku,
+                    productName: prod.name,
+                    type: resultingStock === 0 ? "STOCK_OUT" : "STOCK_CRITICAL",
+                    severity: resultingStock === 0 ? "CRITICAL" : "WARNING",
+                    title: resultingStock === 0 ? `Stock Agotado (0 Unidades)` : `Stock Crítico (${resultingStock} Unidades)`,
+                    message: resultingStock === 0
+                        ? `El producto ${prod.name} quedó en 0 unidades tras el movimiento ${newMov.documentNumber}.`
+                        : `Existencias por debajo del mínimo (${prod.stockMin} uds) tras movimiento ${newMov.documentNumber}.`
+                });
+            }
+        }
 
         // Guardar movimiento
         this.movements.unshift(newMov);

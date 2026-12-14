@@ -13,7 +13,7 @@ class WarehouseMapManager {
                 name: "Sección A: Servidores & Redes",
                 type: "Zona de Alto Tráfico & Datacenter",
                 category: "Servidores & Redes",
-                color: "#0077b6",
+                color: "#1d6f4a",
                 maxLoadKg: 2000,
                 description: "Racks reforzados para servidores blade, switches de 48 puertos y routers industriales."
             },
@@ -147,8 +147,8 @@ class WarehouseMapManager {
                 </div>
                 <div class="kardex-kpi-card">
                     <div class="kardex-kpi-title">Estado de Seguridad</div>
-                    <div class="kardex-kpi-val" style="color: #10b981; font-size: 1.15rem; display: flex; align-items: center; gap: 0.35rem;">
-                        ✓ AUDITADO
+                    <div class="kardex-kpi-val" style="color: var(--brand-primary); font-size: 1.15rem; display: flex; align-items: center; gap: 0.4rem;">
+                        ${window.CrollIcons ? window.CrollIcons.shieldCheck("", 18) : ""} <span>AUDITADO</span>
                     </div>
                     <div class="kardex-kpi-sub">Temperatura y humedad nominales</div>
                 </div>
@@ -244,7 +244,10 @@ class WarehouseMapManager {
         if (!modal) return;
 
         const titleEl = document.getElementById("slot-inspect-title");
-        if (titleEl) titleEl.textContent = `📍 Ubicación: ${locationStr}`;
+        if (titleEl) {
+            const pinSvg = window.CrollIcons ? window.CrollIcons.mapPin("", 18) : "";
+            titleEl.innerHTML = `${pinSvg} <span>Ubicación: ${locationStr}</span>`;
+        }
 
         const listEl = document.getElementById("slot-inspect-items-list");
         if (listEl) {
@@ -272,8 +275,8 @@ class WarehouseMapManager {
                             <div style="font-size: 1.15rem; font-weight: 900; font-family: var(--font-mono); color: ${p.stockCurrent <= p.stockMin ? '#ef4444' : '#10b981'};">
                                 ${p.stockCurrent} uds
                             </div>
-                            <button class="btn-primary-action btn-animated" style="padding: 0.3rem 0.6rem; font-size: 0.75rem; margin-top: 0.35rem;" onclick="window.labelsManager.openPrintModal('${p.id}')">
-                                🏷️ Etiqueta
+                            <button class="btn-soft-pill btn-animated" style="margin-top: 0.35rem;" onclick="window.labelsManager.openPrintModal('${p.id}')">
+                                ${window.CrollIcons ? window.CrollIcons.tag("", 14) : ""} <span>Etiqueta</span>
                             </button>
                         </div>
                     </div>

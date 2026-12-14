@@ -32,7 +32,12 @@ class ReportManager {
     }
 
     printValuedReport() {
-        window.print();
+        if (window.app && typeof window.app.printCurrentView === "function") {
+            window.app.printCurrentView();
+        } else {
+            document.body.classList.remove("printing-labels-modal", "printing-labels-inline");
+            window.print();
+        }
     }
 }
 

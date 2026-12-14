@@ -10,38 +10,65 @@ class LabelsManager {
         this.labelFormat = "STICKER_70x45"; // 'STICKER_70x45' | 'SHEET_A4'
     }
 
+    populateSelectors(allProducts) {
+        const optionsHtml = allProducts.map(p =>
+            `<option value="${p.id}" ${p.id === this.currentProductId ? 'selected' : ''}>
+                ${p.sku} - ${p.name} (${p.locationCode || 'Sin ubicación'})
+            </option>`
+        ).join("");
+
+        ["label-select-product", "label-select-product-modal"].forEach(id => {
+            const selectEl = document.getElementById(id);
+            if (selectEl) {
+                selectEl.innerHTML = optionsHtml;
+                selectEl.value = this.currentProductId;
+            }
+        });
+    }
+
+    initInlineView(productId = null) {
+        const allProducts = window.inventoryManager ? window.inventoryManager.getAll() : [];
+        if (allProducts.length === 0) return;
+
+        this.currentProductId = productId || this.currentProductId || allProducts[0].id;
+        this.populateSelectors(allProducts);
+        this.updatePreview();
+    }
+
     openPrintModal(productId = null) {
         const allProducts = window.inventoryManager ? window.inventoryManager.getAll() : [];
         if (allProducts.length === 0) return;
 
-        this.currentProductId = productId || allProducts[0].id;
-
-        // Poblar selector de productos
-        const selectEl = document.getElementById("label-select-product");
-        if (selectEl) {
-            selectEl.innerHTML = allProducts.map(p => 
-                `<option value="${p.id}" ${p.id === this.currentProductId ? 'selected' : ''}>
-                    ${p.sku} - ${p.name} (${p.locationCode || 'Sin ubicación'})
-                </option>`
-            ).join("");
-        }
-
+        this.currentProductId = productId || this.currentProductId || allProducts[0].id;
+        this.populateSelectors(allProducts);
         this.updatePreview();
         window.app.openModal("print-label-modal");
     }
 
     setProduct(productId) {
         this.currentProductId = productId;
+        ["label-select-product", "label-select-product-modal"].forEach(id => {
+            const el = document.getElementById(id);
+            if (el && el.value !== productId) el.value = productId;
+        });
         this.updatePreview();
     }
 
     setCopies(num) {
         this.printCopies = Math.max(1, parseInt(num) || 1);
+        ["label-copies-input", "label-copies-modal"].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.value = this.printCopies;
+        });
         this.updatePreview();
     }
 
     setFormat(fmt) {
         this.labelFormat = fmt;
+        ["label-format-select", "label-fmt-modal"].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.value = fmt;
+        });
         this.updatePreview();
     }
 
@@ -142,11 +169,9 @@ class LabelsManager {
         const prod = window.inventoryManager ? window.inventoryManager.getById(this.currentProductId) : null;
         if (!prod) return;
 
-        const container = document.getElementById("label-preview-container");
-        if (!container) return;
-
         const barcodeSvg = this.generateBarcodeSVG(prod.barcode || prod.sku);
         const qrSvg = this.generateQRCodeSVG(`CROLL|${prod.sku}|${prod.barcode}|${prod.locationCode}`);
+        const pinIcon = window.CrollIcons ? window.CrollIcons.mapPin("", 11) : "";
 
         let labelsHtml = "";
         for (let i = 0; i < this.printCopies; i++) {
@@ -181,7 +206,7 @@ class LabelsManager {
                         </div>
 
                         <div class="label-location-footer">
-                            <span class="loc-pin">📍 UBICACIÓN EN ALMACÉN:</span>
+                            <span class="loc-pin" style="display:inline-flex;align-items:center;gap:3px;">${pinIcon} UBICACIÓN EN ALMACÉN:</span>
                             <span class="loc-val">${prod.locationCode || 'SEC-A • EST-01 • NIV-1'}</span>
                         </div>
                     </div>
@@ -189,11 +214,27 @@ class LabelsManager {
             `;
         }
 
-        container.innerHTML = labelsHtml;
+        ["label-preview-container", "label-preview-container-modal"].forEach(id => {
+            const container = document.getElementById(id);
+            if (container) container.innerHTML = labelsHtml;
+        });
     }
 
     printNow() {
+        const modalEl = document.getElementById("print-label-modal");
+        const isModalOpen = Boolean(modalEl && modalEl.classList.contains("active"));
+        const cls = isModalOpen ? "printing-labels-modal" : "printing-labels-inline";
+
+        document.body.classList.remove("printing-labels-modal", "printing-labels-inline");
+        document.body.classList.add(cls);
+
+        const cleanup = () => {
+            document.body.classList.remove("printing-labels-modal", "printing-labels-inline");
+        };
+
+        window.addEventListener("afterprint", cleanup, { once: true });
         window.print();
+        setTimeout(cleanup, 1500);
     }
 }
 

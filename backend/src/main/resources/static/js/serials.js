@@ -226,14 +226,15 @@ class SerialsManager {
             return;
         }
 
+        const I = window.CrollIcons || {};
         tableBody.innerHTML = list.map(item => {
             let statusBadge = "";
             if (item.status === "EN_STOCK") {
-                statusBadge = `<span class="kardex-badge-op kardex-badge-in">🟢 EN STOCK</span>`;
+                statusBadge = `<span class="kardex-badge-op kardex-badge-in">${I.checkCircle ? I.checkCircle("", 13) : ""} <span>EN STOCK</span></span>`;
             } else if (item.status === "DESPACHADO") {
-                statusBadge = `<span class="kardex-badge-op" style="background: rgba(0, 119, 182, 0.12); color: #0077b6; border: 1px solid rgba(0, 119, 182, 0.25);">📤 DESPACHADO</span>`;
+                statusBadge = `<span class="kardex-badge-op kardex-badge-info">${I.arrowUpRight ? I.arrowUpRight("", 13) : ""} <span>DESPACHADO</span></span>`;
             } else {
-                statusBadge = `<span class="kardex-badge-op kardex-badge-adj">🛠️ EN GARANTÍA</span>`;
+                statusBadge = `<span class="kardex-badge-op kardex-badge-adj">${I.wrench ? I.wrench("", 13) : ""} <span>EN GARANTÍA</span></span>`;
             }
 
             return `
@@ -263,8 +264,8 @@ class SerialsManager {
                         `}
                     </td>
                     <td style="text-align: right;">
-                        <button class="btn-primary-action btn-animated" style="padding: 0.35rem 0.65rem; font-size: 0.75rem;" onclick="window.labelsManager.openPrintModal('${item.productId}')" title="Imprimir etiqueta con SN">
-                            🏷️ Imprimir
+                        <button class="btn-soft-pill btn-animated" onclick="window.labelsManager.openPrintModal('${item.productId}')" title="Imprimir etiqueta con SN">
+                            ${I.tag ? I.tag("", 14) : ""} <span>Imprimir</span>
                         </button>
                     </td>
                 </tr>
@@ -316,7 +317,7 @@ class SerialsManager {
         this.serialsList.unshift(newSerial);
         window.app.closeModal("add-serial-modal");
         this.render();
-        window.app.showToast(`✅ Serial ${sn} registrado con éxito.`);
+        window.app.showToast(`Serial ${sn} registrado con éxito.`, "success");
     }
 }
 

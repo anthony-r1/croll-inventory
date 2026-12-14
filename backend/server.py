@@ -11,7 +11,10 @@ import urllib.parse
 from datetime import datetime
 import os
 
-DB_FILE = os.path.join(os.path.dirname(__file__), "croll_inventory.db")
+if os.environ.get("VERCEL"):
+    DB_FILE = "/tmp/croll_inventory.db"
+else:
+    DB_FILE = os.path.join(os.path.dirname(__file__), "croll_inventory.db")
 
 def init_db():
     conn = sqlite3.connect(DB_FILE)
@@ -344,37 +347,44 @@ class CrollApiHandler(BaseHTTPRequestHandler):
 
         if path == "/api/v1/products":
             new_id = data.get("id", "d" + str(int(datetime.now().timestamp())))
-            cur.execute("""
-            INSERT INTO products VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
-            """, (
-                new_id,
-                data.get("sku", "").upper(),
-                data.get("barcode", ""),
-                data.get("name", ""),
-                data.get("category", "Servidores & Redes"),
-                data.get("locationCode", "SEC-A • EST-01 • NIV-1"),
-                data.get("sectionName", "Sección General"),
-                data.get("rack", "EST-01"),
-                data.get("shelfLevel", "NIV-1"),
-                float(data.get("unitWeightKg", 1.0)),
-                float(data.get("unitPrice", 0.0)),
-                int(data.get("stockCurrent", 0)),
-                int(data.get("stockMin", 3)),
-                int(data.get("stockMax", 1000)),
-                data.get("status", "IN_STOCK"),
-                data.get("brand", "Croll Tech"),
-                data.get("model", "Genérico"),
-                data.get("batchNumber", "LOTE-2026"),
-                data.get("imageUrl", "https://images.unsplash.com/photo-1558494949-ef010cbdcc31?w=500&auto=format&fit=crop&q=80"),
-                datetime.now().isoformat(),
-                datetime.now().isoformat()
-            ))
-            conn.commit()
-            self.send_response(201)
-            self.send_header("Content-Type", "application/json")
-            self.send_cors()
-            self.end_headers()
-            self.wfile.write(json.dumps({"success": True, "id": new_id}).encode('utf-8'))
+            try:
+                cur.execute("""
+                INSERT OR REPLACE INTO products VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+                """, (
+                    new_id,
+                    data.get("sku", "").upper(),
+                    data.get("barcode", ""),
+                    data.get("name", ""),
+                    data.get("category", "Servidores & Redes"),
+                    data.get("locationCode", "SEC-A • EST-01 • NIV-1"),
+                    data.get("sectionName", "Sección General"),
+                    data.get("rack", "EST-01"),
+                    data.get("shelfLevel", "NIV-1"),
+                    float(data.get("unitWeightKg", 1.0)),
+                    float(data.get("unitPrice", 0.0)),
+                    int(data.get("stockCurrent", 0)),
+                    int(data.get("stockMin", 3)),
+                    int(data.get("stockMax", 1000)),
+                    data.get("status", "IN_STOCK"),
+                    data.get("brand", "Croll Tech"),
+                    data.get("model", "Genérico"),
+                    data.get("batchNumber", "LOTE-2026"),
+                    data.get("imageUrl", "https://images.unsplash.com/photo-1558494949-ef010cbdcc31?w=500&auto=format&fit=crop&q=80"),
+                    datetime.now().isoformat(),
+                    datetime.now().isoformat()
+                ))
+                conn.commit()
+                self.send_response(201)
+                self.send_header("Content-Type", "application/json")
+                self.send_cors()
+                self.end_headers()
+                self.wfile.write(json.dumps({"success": True, "id": new_id}).encode('utf-8'))
+            except sqlite3.Error as e:
+                self.send_response(400)
+                self.send_header("Content-Type", "application/json")
+                self.send_cors()
+                self.end_headers()
+                self.wfile.write(json.dumps({"success": False, "error": str(e)}).encode('utf-8'))
             conn.close()
             return
 
@@ -396,40 +406,47 @@ class CrollApiHandler(BaseHTTPRequestHandler):
 
         if path.startswith("/api/v1/products/"):
             prod_id = path.replace("/api/v1/products/", "").strip()
-            cur.execute("""
-            UPDATE products SET 
-                name = COALESCE(?, name),
-                sku = COALESCE(?, sku),
-                barcode = COALESCE(?, barcode),
-                category = COALESCE(?, category),
-                unit_weight_kg = COALESCE(?, unit_weight_kg),
-                unit_price = COALESCE(?, unit_price),
-                stock_current = COALESCE(?, stock_current),
-                stock_min = COALESCE(?, stock_min),
-                location_code = COALESCE(?, location_code),
-                image_url = COALESCE(?, image_url),
-                updated_at = ?
-            WHERE id = ?
-            """, (
-                data.get("name"),
-                data.get("sku"),
-                data.get("barcode"),
-                data.get("category"),
-                data.get("unitWeightKg"),
-                data.get("unitPrice"),
-                data.get("stockCurrent"),
-                data.get("stockMin"),
-                data.get("locationCode"),
-                data.get("imageUrl"),
-                datetime.now().isoformat(),
-                prod_id
-            ))
-            conn.commit()
-            self.send_response(200)
-            self.send_header("Content-Type", "application/json")
-            self.send_cors()
-            self.end_headers()
-            self.wfile.write(json.dumps({"success": True, "id": prod_id}).encode('utf-8'))
+            try:
+                cur.execute("""
+                UPDATE products SET 
+                    name = COALESCE(?, name),
+                    sku = COALESCE(?, sku),
+                    barcode = COALESCE(?, barcode),
+                    category_name = COALESCE(?, category_name),
+                    unit_weight_kg = COALESCE(?, unit_weight_kg),
+                    unit_price = COALESCE(?, unit_price),
+                    stock_current = COALESCE(?, stock_current),
+                    stock_min = COALESCE(?, stock_min),
+                    location_code = COALESCE(?, location_code),
+                    image_url = COALESCE(?, image_url),
+                    last_scanned_at = ?
+                WHERE id = ?
+                """, (
+                    data.get("name"),
+                    data.get("sku"),
+                    data.get("barcode"),
+                    data.get("category"),
+                    data.get("unitWeightKg"),
+                    data.get("unitPrice"),
+                    data.get("stockCurrent"),
+                    data.get("stockMin"),
+                    data.get("locationCode"),
+                    data.get("imageUrl"),
+                    datetime.now().isoformat(),
+                    prod_id
+                ))
+                conn.commit()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_cors()
+                self.end_headers()
+                self.wfile.write(json.dumps({"success": True, "id": prod_id}).encode('utf-8'))
+            except sqlite3.Error as e:
+                self.send_response(400)
+                self.send_header("Content-Type", "application/json")
+                self.send_cors()
+                self.end_headers()
+                self.wfile.write(json.dumps({"success": False, "error": str(e)}).encode('utf-8'))
             conn.close()
             return
 

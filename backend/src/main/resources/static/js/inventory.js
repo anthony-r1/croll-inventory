@@ -520,12 +520,22 @@ class InventoryManager {
     }
 
     loadProducts() {
-        localStorage.setItem("croll_inventory_products", JSON.stringify(INITIAL_CATALOG));
+        const saved = localStorage.getItem("croll_inventory_products_v2");
+        if (saved) {
+            try {
+                const parsed = JSON.parse(saved);
+                if (Array.isArray(parsed) && parsed.length > 0 && parsed[0].sku) {
+                    this.products = parsed;
+                    return;
+                }
+            } catch (e) {}
+        }
         this.products = [...INITIAL_CATALOG];
+        this.saveProducts();
     }
 
     saveProducts() {
-        localStorage.setItem("croll_inventory_products", JSON.stringify(this.products));
+        localStorage.setItem("croll_inventory_products_v2", JSON.stringify(this.products));
     }
 
     getAll() {
@@ -580,9 +590,12 @@ class InventoryManager {
 
     addProduct(data) {
         const id = "d" + Date.now();
-        const unitWeight = parseFloat(data.unitWeightKg) || 1.0;
-        const stockCurrent = parseInt(data.stockCurrent) || 0;
-        const stockMin = parseInt(data.stockMin) || 5;
+        const parsedWeight = parseFloat(data.unitWeightKg);
+        const unitWeight = Number.isNaN(parsedWeight) ? 1.0 : Math.max(0, parsedWeight);
+        const parsedStock = parseInt(data.stockCurrent, 10);
+        const stockCurrent = Number.isNaN(parsedStock) ? 0 : Math.max(0, parsedStock);
+        const parsedMin = parseInt(data.stockMin, 10);
+        const stockMin = Number.isNaN(parsedMin) ? 3 : Math.max(0, parsedMin);
 
         let status = "IN_STOCK";
         if (stockCurrent === 0) status = "OUT_OF_STOCK";
@@ -596,28 +609,39 @@ class InventoryManager {
         const zoneObj = WAREHOUSE_ZONES.find(z => z.code === section);
         const sectionName = zoneObj ? zoneObj.name : "Sección General";
 
+        const category = data.category || "Servidores & Redes";
+        const catMap = {
+            "Servidores & Redes": "CAT-SERV",
+            "Componentes & Electrónica": "CAT-ELEC",
+            "Hardware & Computación": "CAT-COMP",
+            "Sensores & Automatización": "CAT-SENS",
+            "Accesorios Eléctricos": "CAT-ACC"
+        };
+        const categoryCode = data.categoryCode || catMap[category] || "CAT-SERV";
+        const parsedPrice = parseFloat(data.unitPrice);
+
         const newProd = {
             id,
-            sku: data.sku.toUpperCase(),
-            barcode: data.barcode,
-            name: data.name,
-            category: data.category || "Servidores & Redes",
-            categoryCode: data.categoryCode || "CAT-SERV",
+            sku: (data.sku || "").trim().toUpperCase(),
+            barcode: (data.barcode || "").trim(),
+            name: (data.name || "").trim(),
+            category,
+            categoryCode,
             locationCode,
             section,
             sectionName,
             rack,
             shelfLevel,
             unitWeightKg: unitWeight,
-            unitPrice: parseFloat(data.unitPrice) || 0.0,
+            unitPrice: Number.isNaN(parsedPrice) ? 0.0 : Math.max(0, parsedPrice),
             stockCurrent,
             stockMin,
-            stockMax: parseInt(data.stockMax) || 1000,
+            stockMax: parseInt(data.stockMax, 10) || Math.max(20, stockCurrent * 2),
             status,
             brand: data.brand || "Tecnología Croll",
             model: data.model || "Genérica",
             batchNumber: data.batchNumber || "LOTE-2026",
-            imageUrl: data.imageUrl || "https://images.unsplash.com/photo-1558494949-ef010cbdcc31?w=500&auto=format&fit=crop&q=80"
+            imageUrl: (data.imageUrl && data.imageUrl.trim()) || "https://images.unsplash.com/photo-1558494949-ef010cbdcc31?w=500&auto=format&fit=crop&q=80"
         };
 
         this.products.unshift(newProd);

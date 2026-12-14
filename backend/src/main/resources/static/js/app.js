@@ -1,18 +1,36 @@
 /**
  * INVENTARIOS CROLL - CONTROLADOR PRINCIPAL & ENRUTADOR MODULAR
- * Credenciales: admin / admin123
- * Iconografía: SVG Vectorial Nativa (CrollIcons) con Sol / Luna
+ * Arquitectura moderna estilo video con transición circular de tema y 100% iconos SVG JS.
  */
 
 class CrollApp {
     constructor() {
-        this.isAuthenticated = localStorage.getItem("croll_auth_user") === "admin";
+        const savedUsers = localStorage.getItem("croll_users_list");
+        this.usersList = savedUsers ? JSON.parse(savedUsers) : [
+            { id: 1, username: "admin", name: "Administrador Principal", role: "ADMIN TOTAL", status: "ACTIVO", password: "admin123" },
+            { id: 2, username: "jefe_almacen", name: "Jefe de Almacén", role: "GESTOR ALMACÉN", status: "ACTIVO", password: "123" },
+            { id: 3, username: "operador_scan", name: "Operador de Escáner", role: "OPERADOR", status: "ACTIVO", password: "123" }
+        ];
+
+        const savedAuth = localStorage.getItem("croll_auth_user_obj");
+        this.currentUser = null;
+        if (savedAuth) {
+            try {
+                this.currentUser = JSON.parse(savedAuth);
+            } catch (e) {
+                this.currentUser = null;
+            }
+        }
+        this.isAuthenticated = Boolean(this.currentUser && this.currentUser.username);
+
         this.currentTheme = localStorage.getItem("croll_theme") || "light";
-        this.currentView = "summary"; // 'summary' | 'catalog' | 'kardex' | 'scanner' | 'alerts' | 'reports' | 'users'
+        this.currentView = "summary";
         this.activeCategory = "ALL";
         this.activeWeight = "ALL";
         this.activeSearch = "";
-        
+        this.lowStockOnly = false;
+        this.catalogViewMode = "grid"; // 'grid' | 'list'
+
         this.movements = [
             {
                 type: "INBOUND",
@@ -51,19 +69,13 @@ class CrollApp {
 
         this.editingProductId = null;
         this.editingUserId = null;
-
-        const savedUsers = localStorage.getItem("croll_users_list");
-        this.usersList = savedUsers ? JSON.parse(savedUsers) : [
-            { id: 1, username: "admin", name: "Administrador Principal", role: "ADMIN TOTAL", status: "ACTIVO", password: "admin123" },
-            { id: 2, username: "jefe_almacen", name: "Jefe de Almacén", role: "GESTOR ALMACÉN", status: "ACTIVO", password: "123" },
-            { id: 3, username: "operador_scan", name: "Operador de Escáner", role: "OPERADOR", status: "ACTIVO", password: "123" }
-        ];
     }
 
     init() {
         this.applyTheme(this.currentTheme);
         this.mountIcons();
         this.updateLiveDate();
+        setInterval(() => this.updateLiveDate(), 60000);
 
         if (this.isAuthenticated) {
             this.showDashboard();
@@ -72,147 +84,310 @@ class CrollApp {
         }
 
         this.bindModalEvents();
-        window.scanner.init();
+        this.bindKeyboardShortcuts();
+        if (window.scanner) window.scanner.init();
     }
 
     mountIcons() {
-        const I = window.CrollIcons;
-        if (!I) return;
-
-        // Login
-        this.setHtml("icon-back-arrow", I.arrowLeft("", 16));
-        this.setHtml("icon-user-slot", I.user("", 18));
-        this.setHtml("icon-lock-slot", I.lock("", 18));
-        this.setHtml("icon-key-slot", I.key("", 18));
-
-        // Sidebar
-        this.setHtml("icon-nav-chart", I.chart("", 18));
-        this.setHtml("icon-nav-kardex", I.fileText("", 18));
-        this.setHtml("icon-nav-map", I.map("", 18));
-        this.setHtml("icon-nav-serials", I.shieldCheck("", 18));
-        this.setHtml("icon-nav-labels", I.tag("", 18));
-        this.setHtml("icon-nav-serv", I.server("", 18));
-        this.setHtml("icon-nav-cpu", I.cpu("", 18));
-        this.setHtml("icon-nav-comp", I.monitor("", 18));
-        this.setHtml("icon-nav-zap", I.zap("", 18));
-        this.setHtml("icon-nav-box", I.box("", 18));
-        this.setHtml("icon-nav-barcode", I.barcode("", 18));
-        this.setHtml("icon-nav-alert", I.alertTriangle("", 18));
-        this.setHtml("icon-nav-report", I.fileText("", 18));
-        this.setHtml("icon-nav-users", I.user("", 18));
-
-        // Header & Actions
-        this.setHtml("icon-logout-slot", I.logout("", 16));
-        this.setHtml("icon-calendar-slot", I.calendar("", 16));
-        this.setHtml("icon-search-slot", I.search("", 16));
-        this.setHtml("icon-plus-slot", I.plus("", 16));
-        this.setHtml("icon-download-slot", I.download("", 16));
-        this.setHtml("icon-plus-slot-serials", I.plus("", 16));
-        this.setHtml("icon-print-slot", I.printer("", 16));
-
-        // Kardex Toolbar Icons
-        this.setHtml("icon-search-slot-kardex", I.search("", 16));
-        this.setHtml("icon-plus-slot-kardex", I.plus("", 16));
-        this.setHtml("icon-download-slot-kardex", I.download("", 16));
-
-        // Stats Icons
-        this.setHtml("stat-icon-skus", I.cpu("", 26));
-        this.setHtml("stat-icon-areas", I.layers("", 26));
-        this.setHtml("stat-icon-moves", I.fileText("", 26));
-        this.setHtml("stat-icon-health", I.trendingUp("", 26));
-
-        // Area Grid Icons
-        this.setHtml("area-icon-1", I.server("", 20));
-        this.setHtml("area-icon-2", I.cpu("", 20));
-        this.setHtml("area-icon-3", I.monitor("", 20));
-        this.setHtml("area-icon-4", I.zap("", 20));
-        this.setHtml("area-icon-5", I.box("", 20));
-        this.setHtml("area-icon-6", I.barcode("", 20));
+        if (window.CrollIcons && typeof window.CrollIcons.mountAll === "function") {
+            window.CrollIcons.mountAll(document);
+        }
     }
 
-    setHtml(id, html) {
-        const el = document.getElementById(id);
-        if (el) el.innerHTML = html;
+    bindKeyboardShortcuts() {
+        document.addEventListener("keydown", (e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+                if (!this.isAuthenticated) return;
+                e.preventDefault();
+                const input = document.getElementById("global-search-input");
+                if (input) {
+                    input.focus();
+                    input.select();
+                }
+            }
+        });
     }
 
     updateLiveDate() {
+        const now = new Date();
         const dateEl = document.getElementById("live-date-text");
         if (dateEl) {
-            const now = new Date();
-            const day = String(now.getDate()).padStart(2, '0');
-            const month = String(now.getMonth() + 1).padStart(2, '0');
-            const year = now.getFullYear();
-            dateEl.textContent = `Hoy: ${day}/${month}/${year}`;
+            const dias = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
+            const meses = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
+            const h = now.getHours();
+            const m = String(now.getMinutes()).padStart(2, "0");
+            const ampm = h >= 12 ? "PM" : "AM";
+            const h12 = h % 12 || 12;
+            dateEl.textContent = `${dias[now.getDay()]}, ${now.getDate()} ${meses[now.getMonth()]} • ${h12}:${m} ${ampm}`;
+        }
+
+        const greetEl = document.getElementById("topbar-user-greeting");
+        if (greetEl) {
+            const hour = now.getHours();
+            greetEl.textContent = hour < 12 ? "Buen día" : (hour < 19 ? "Buenas tardes" : "Buenas noches");
+        }
+    }
+
+    updateUserProfileUI() {
+        const name = this.currentUser?.name || "Administrador";
+        const firstName = name.split(" ")[0];
+        const initials = name
+            .split(" ")
+            .filter(Boolean)
+            .slice(0, 2)
+            .map(w => w[0].toUpperCase())
+            .join("") || "AD";
+
+        const elName = document.getElementById("topbar-user-name");
+        const elInit = document.getElementById("topbar-user-initials");
+        const elWelcome = document.getElementById("welcome-user-name");
+
+        if (elName) elName.textContent = name;
+        if (elInit) elInit.textContent = initials;
+        if (elWelcome) elWelcome.textContent = firstName;
+    }
+
+    togglePasswordVisibility() {
+        const input = document.getElementById("login-password");
+        const iconSlot = document.getElementById("icon-pass-eye");
+        if (!input) return;
+
+        const isHidden = input.type === "password";
+        input.type = isHidden ? "text" : "password";
+        if (iconSlot && window.CrollIcons) {
+            iconSlot.innerHTML = isHidden ? window.CrollIcons.eyeOff("", 17) : window.CrollIcons.eye("", 17);
         }
     }
 
     handleLogin() {
-        const u = document.getElementById("login-username").value.trim();
-        const p = document.getElementById("login-password").value.trim();
+        const uInput = document.getElementById("login-username");
+        const pInput = document.getElementById("login-password");
+        const u = (uInput?.value || "").trim();
+        const p = (pInput?.value || "").trim();
 
-        if (u === "admin" && p === "admin123") {
+        const matched = this.usersList.find(user =>
+            user.username === u &&
+            user.password === p &&
+            user.status === "ACTIVO"
+        );
+
+        if (matched) {
+            this.currentUser = {
+                id: matched.id,
+                username: matched.username,
+                name: matched.name,
+                role: matched.role
+            };
             this.isAuthenticated = true;
-            localStorage.setItem("croll_auth_user", "admin");
+            localStorage.setItem("croll_auth_user_obj", JSON.stringify(this.currentUser));
+            localStorage.setItem("croll_auth_user", matched.username);
+            if (uInput) uInput.value = "";
+            if (pInput) pInput.value = "";
             this.showDashboard();
-            this.showToast("Bienvenido a Inventarios Croll");
+            this.showToast(`Bienvenido, ${matched.name}`, "success");
         } else {
-            this.showToast("Credenciales inválidas. Use admin / admin123", "error");
-            window.scanner.playBeep(false);
+            this.showToast("Usuario o contraseña incorrectos.", "error");
+            if (window.scanner) window.scanner.playBeep(false);
         }
     }
 
     handleLogout() {
+        if (window.scanner) window.scanner.stopCamera(true);
+        document.querySelectorAll(".modal-overlay.active").forEach(m => m.classList.remove("active"));
+
         this.isAuthenticated = false;
+        this.currentUser = null;
         localStorage.removeItem("croll_auth_user");
+        localStorage.removeItem("croll_auth_user_obj");
+
+        const uInput = document.getElementById("login-username");
+        const pInput = document.getElementById("login-password");
+        if (uInput) uInput.value = "";
+        if (pInput) {
+            pInput.value = "";
+            pInput.type = "password";
+        }
+        const iconSlot = document.getElementById("icon-pass-eye");
+        if (iconSlot && window.CrollIcons) {
+            iconSlot.innerHTML = window.CrollIcons.eye("", 17);
+        }
+
         this.showLogin();
-        this.showToast("Sesión finalizada.");
+        this.showToast("Sesión finalizada correctamente.", "info");
     }
 
     showLogin() {
-        document.getElementById("login-view").style.display = "flex";
-        document.getElementById("dashboard-view").style.display = "none";
+        const loginEl = document.getElementById("login-view");
+        const dashEl = document.getElementById("dashboard-view");
+        if (loginEl) loginEl.style.display = "flex";
+        if (dashEl) dashEl.style.display = "none";
     }
 
     showDashboard() {
-        document.getElementById("login-view").style.display = "none";
-        document.getElementById("dashboard-view").style.display = "flex";
+        const loginEl = document.getElementById("login-view");
+        const dashEl = document.getElementById("dashboard-view");
+        if (loginEl) loginEl.style.display = "none";
+        if (dashEl) dashEl.style.display = "flex";
+        this.updateUserProfileUI();
         this.navigate("summary");
     }
 
-    toggleTheme() {
-        this.currentTheme = this.currentTheme === "light" ? "dark" : "light";
-        this.applyTheme(this.currentTheme);
-        localStorage.setItem("croll_theme", this.currentTheme);
-        if (window.statsManager) window.statsManager.renderCharts();
+    // Transición circular estilo video (View Transitions API)
+    wipeTheme(originEl, applyFn) {
+        const prefersReduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (!originEl || !document.startViewTransition || prefersReduced) {
+            applyFn();
+            return;
+        }
+
+        const r = originEl.getBoundingClientRect();
+        const x = r.left + r.width / 2;
+        const y = r.top + r.height / 2;
+        const end = Math.hypot(
+            Math.max(x, window.innerWidth - x),
+            Math.max(y, window.innerHeight - y)
+        );
+
+        const transition = document.startViewTransition(() => {
+            applyFn();
+        });
+
+        transition.ready.then(() => {
+            document.documentElement.animate(
+                {
+                    clipPath: [
+                        `circle(0px at ${x}px ${y}px)`,
+                        `circle(${end}px at ${x}px ${y}px)`
+                    ]
+                },
+                {
+                    duration: 620,
+                    easing: "cubic-bezier(.65, 0, .35, 1)",
+                    pseudoElement: "::view-transition-new(root)"
+                }
+            );
+        }).catch(() => {});
+    }
+
+    setTheme(theme, originEl = null) {
+        if (theme === this.currentTheme) return;
+        this.wipeTheme(originEl, () => {
+            this.currentTheme = theme;
+            this.applyTheme(theme);
+            localStorage.setItem("croll_theme", theme);
+            if (window.statsManager) {
+                if (this.currentView === "summary") window.statsManager.renderCharts();
+                if (this.currentView === "reports") window.statsManager.renderReportsChart();
+            }
+        });
+    }
+
+    toggleTheme(originEl = null) {
+        const next = this.currentTheme === "light" ? "dark" : "light";
+        this.setTheme(next, originEl);
     }
 
     applyTheme(theme) {
         document.documentElement.setAttribute("data-theme", theme);
-        const iconSlot = document.getElementById("theme-btn-icon");
-        const textSlot = document.getElementById("theme-btn-text");
 
-        if (iconSlot) {
-            // Sol en modo claro, Luna en modo oscuro
-            iconSlot.innerHTML = theme === "light" 
-                ? window.CrollIcons.sun("", 18) 
-                : window.CrollIcons.moon("", 18);
-        }
+        const btnLight = document.getElementById("btn-theme-light");
+        const btnDark = document.getElementById("btn-theme-dark");
+        if (btnLight) btnLight.classList.toggle("active", theme === "light");
+        if (btnDark) btnDark.classList.toggle("active", theme === "dark");
 
-        if (textSlot) {
-            textSlot.textContent = theme === "light" ? "Modo Claro" : "Modo Oscuro";
+        const loginIcon = document.getElementById("login-theme-icon");
+        if (loginIcon && window.CrollIcons) {
+            loginIcon.innerHTML = theme === "light"
+                ? window.CrollIcons.moon("", 18)
+                : window.CrollIcons.sun("", 18);
         }
     }
 
+    renderTopbarContextTabs(viewName) {
+        const container = document.getElementById("topbar-context-tabs");
+        if (!container) return;
+
+        let tabs = [
+            { id: "summary", label: "Resumen" },
+            { id: "kardex", label: "Actividad Kardex" },
+            { id: "alerts", label: "Alertas" }
+        ];
+
+        if (["catalog", "serials", "labels"].includes(viewName)) {
+            tabs = [
+                { id: "catalog", label: "Catálogo" },
+                { id: "serials", label: "Seriales" },
+                { id: "labels", label: "Etiquetas" }
+            ];
+        } else if (["warehouse-map", "scanner"].includes(viewName)) {
+            tabs = [
+                { id: "warehouse-map", label: "Mapa 2D" },
+                { id: "scanner", label: "Escáner Láser" },
+                { id: "catalog", label: "Catálogo" }
+            ];
+        } else if (["reports", "users"].includes(viewName)) {
+            tabs = [
+                { id: "reports", label: "Reportes" },
+                { id: "kardex", label: "Kardex" },
+                { id: "users", label: "Usuarios" }
+            ];
+        }
+
+        container.innerHTML = tabs.map(t => `
+            <button type="button" class="seg-tab-btn ${t.id === viewName ? 'active' : ''}" onclick="window.app.navigate('${t.id}')">
+                ${t.label}
+            </button>
+        `).join("");
+
+        // Actualizar texto contextual del botón "+ Nuevo"
+        const newLabel = document.getElementById("topbar-new-label");
+        if (newLabel) {
+            if (viewName === "kardex") newLabel.textContent = "Movimiento";
+            else if (viewName === "serials") newLabel.textContent = "Serial";
+            else if (viewName === "users") newLabel.textContent = "Usuario";
+            else newLabel.textContent = "Nuevo";
+        }
+    }
+
+    handleContextualNew() {
+        if (this.currentView === "kardex") this.openAddKardexModal();
+        else if (this.currentView === "serials" && window.serialsManager) window.serialsManager.openRegisterModal();
+        else if (this.currentView === "users") this.openAddUserModal();
+        else this.openAddProductModal();
+    }
+
+    handleGlobalSearch(query) {
+        this.activeSearch = query || "";
+        const catSearch = document.getElementById("table-search-input");
+        if (catSearch && catSearch.value !== this.activeSearch) {
+            catSearch.value = this.activeSearch;
+        }
+        if (this.currentView !== "catalog" && this.activeSearch.trim().length > 0) {
+            this.navigate("catalog");
+        } else if (this.currentView === "catalog") {
+            this.renderProductsTable();
+        }
+    }
+
+    printCurrentView() {
+        document.body.classList.remove("printing-labels-inline", "printing-labels-modal");
+        window.print();
+    }
+
     navigate(viewName, param = null) {
+        if (viewName !== "scanner" && window.scanner && window.scanner.isCameraActive) {
+            window.scanner.stopCamera(true);
+        }
+
         this.currentView = viewName;
 
-        // Actualizar clase activa en sidebar
         document.querySelectorAll(".sidebar-item").forEach(item => {
             const nav = item.getAttribute("data-nav");
-            item.classList.toggle("active", nav === viewName || (viewName === 'catalog' && nav === this.activeCategory.toLowerCase()));
+            item.classList.toggle("active", nav === viewName);
         });
 
-        // Ocultar todas las vistas modulares
+        this.renderTopbarContextTabs(viewName);
+
         const views = [
             "view-panel-summary",
             "view-panel-catalog",
@@ -231,7 +406,6 @@ class CrollApp {
             if (el) el.style.display = "none";
         });
 
-        // Mostrar la vista seleccionada exclusivamente
         if (viewName === "summary") {
             const el = document.getElementById("view-panel-summary");
             if (el) el.style.display = "block";
@@ -257,11 +431,11 @@ class CrollApp {
         } else if (viewName === "labels") {
             const el = document.getElementById("view-panel-labels");
             if (el) el.style.display = "block";
-            if (window.labelsManager) window.labelsManager.openPrintModal();
+            if (window.labelsManager) window.labelsManager.initInlineView();
         } else if (viewName === "scanner") {
             const el = document.getElementById("view-panel-scanner");
             if (el) el.style.display = "block";
-            window.scanner.startCamera();
+            if (window.scanner) window.scanner.syncCameraUI();
         } else if (viewName === "alerts") {
             const el = document.getElementById("view-panel-alerts");
             if (el) el.style.display = "block";
@@ -276,15 +450,18 @@ class CrollApp {
             this.renderUsersTable();
         }
 
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    openLowStockCatalog() {
+        this.activeCategory = "ALL";
+        this.lowStockOnly = true;
+        this.navigate("catalog");
     }
 
     filterByCategory(catCode) {
         this.activeCategory = catCode;
         this.navigate("catalog", catCode);
-        document.querySelectorAll(".category-chip-btn").forEach(btn => {
-            btn.classList.toggle("active", btn.getAttribute("data-cat") === catCode);
-        });
     }
 
     filterByWeight(range) {
@@ -294,56 +471,308 @@ class CrollApp {
 
     handleSearch(query) {
         this.activeSearch = query;
+        const globalInput = document.getElementById("global-search-input");
+        if (globalInput && globalInput.value !== query) globalInput.value = query;
         this.renderProductsTable();
     }
 
+    toggleLowStockFilter() {
+        this.lowStockOnly = !this.lowStockOnly;
+        this.renderProductsTable();
+    }
+
+    setCatalogViewMode(mode) {
+        this.catalogViewMode = mode;
+        const btnGrid = document.getElementById("btn-view-grid");
+        const btnList = document.getElementById("btn-view-list");
+        const gridBody = document.getElementById("products-grid-body");
+        const listWrap = document.getElementById("products-list-wrapper");
+
+        if (btnGrid) btnGrid.classList.toggle("active", mode === "grid");
+        if (btnList) btnList.classList.toggle("active", mode === "list");
+        if (gridBody) gridBody.style.display = mode === "grid" ? "grid" : "none";
+        if (listWrap) listWrap.style.display = mode === "list" ? "block" : "none";
+    }
+
+    updateGlobalBadges(products, activeAlertsCount) {
+        const lowCount = products.filter(p => p.status === "LOW_STOCK" || p.status === "OUT_OF_STOCK").length;
+
+        const topAlert = document.getElementById("topbar-alert-count");
+        const railAlert = document.getElementById("rail-alerts-badge");
+        const railLow = document.getElementById("rail-lowstock-badge");
+
+        if (topAlert) {
+            topAlert.textContent = activeAlertsCount;
+            topAlert.style.display = activeAlertsCount > 0 ? "inline-flex" : "none";
+        }
+        if (railAlert) {
+            railAlert.textContent = activeAlertsCount;
+            railAlert.style.display = activeAlertsCount > 0 ? "inline-flex" : "none";
+        }
+        if (railLow) {
+            railLow.textContent = lowCount;
+            railLow.style.display = lowCount > 0 ? "inline-flex" : "none";
+        }
+    }
+
+    renderStockHealthGauge(pct) {
+        const svg = document.getElementById("stock-health-gauge-svg");
+        if (!svg) return;
+
+        const totalTicks = 44;
+        const activeTicks = Math.round((Math.max(0, Math.min(100, pct)) / 100) * totalTicks);
+        const cx = 130;
+        const cy = 136;
+        const rInner = 82;
+        const rOuter = 112;
+
+        let lines = "";
+        for (let i = 0; i < totalTicks; i++) {
+            const ratio = i / (totalTicks - 1);
+            const angle = Math.PI + ratio * Math.PI;
+            const x1 = cx + Math.cos(angle) * rInner;
+            const y1 = cy + Math.sin(angle) * rInner;
+            const x2 = cx + Math.cos(angle) * rOuter;
+            const y2 = cy + Math.sin(angle) * rOuter;
+
+            const isActive = i < activeTicks;
+            let stroke = "var(--bg-pill)";
+            if (isActive) {
+                stroke = ratio < 0.65 ? "var(--brand-primary)" : "#9eb85d";
+            }
+            lines += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${stroke}" stroke-width="3.2" stroke-linecap="round" />`;
+        }
+
+        svg.innerHTML = lines;
+    }
+
     updateSummaryData() {
-        const products = window.inventoryManager.getAll();
-        const activeAlerts = window.alertManager.getActiveAlerts().length;
+        const products = window.inventoryManager ? window.inventoryManager.getAll() : [];
+        const alerts = window.alertManager ? window.alertManager.getActiveAlerts() : [];
+        const kardexMovs = window.kardexManager ? window.kardexManager.getAllMovements() : [];
 
-        const elSkus = document.getElementById("dash-kpi-skus");
-        const elMoves = document.getElementById("dash-kpi-moves");
-        const elAlertCount = document.getElementById("summary-alert-count-badge");
+        let totalUnits = 0;
+        let totalValue = 0;
+        let totalKg = 0;
+        let lowItems = [];
+        let outCount = 0;
 
-        if (elSkus) elSkus.textContent = products.length;
-        if (elMoves) elMoves.textContent = this.movements.length;
-        if (elAlertCount) elAlertCount.textContent = `${activeAlerts} Alertas Activas`;
+        products.forEach(p => {
+            totalUnits += p.stockCurrent || 0;
+            totalValue += (p.stockCurrent || 0) * (p.unitPrice || 0);
+            totalKg += (p.stockCurrent || 0) * (p.unitWeightKg || 0);
+            if (p.status === "OUT_OF_STOCK") {
+                outCount++;
+                lowItems.push(p);
+            } else if (p.status === "LOW_STOCK") {
+                lowItems.push(p);
+            }
+        });
 
-        // Render mini alertas en el resumen
+        const healthyCount = Math.max(0, products.length - lowItems.length);
+        const healthPct = products.length > 0 ? ((healthyCount / products.length) * 100) : 100;
+
+        this.updateGlobalBadges(products, alerts.length);
+
+        const setText = (id, txt) => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = txt;
+        };
+
+        setText("dash-kpi-units", totalUnits.toLocaleString("es-PE"));
+        setText("dash-kpi-skus-sub", `${products.length} SKUs • 5 secciones`);
+        setText("dash-kpi-value", `S/. ${Math.round(totalValue).toLocaleString("es-PE")}`);
+        setText("dash-kpi-low", String(lowItems.length));
+        setText("dash-kpi-low-sub", `${lowItems.length} críticos • ${alerts.length} alertas`);
+        setText("dash-kpi-health", `${healthPct.toFixed(1)}%`);
+        setText("dash-kpi-moves", String(kardexMovs.length));
+        setText("dash-kpi-tons", `${(totalKg / 1000).toFixed(2)} Ton`);
+        setText("summary-alert-count-badge", `${alerts.length} Activas`);
+
+        const outEl = document.getElementById("dash-kpi-out");
+        if (outEl) {
+            const warnSvg = window.CrollIcons ? window.CrollIcons.alertTriangle("", 12) : "";
+            outEl.innerHTML = `${warnSvg} <span>${outCount} agotado${outCount === 1 ? "" : "s"}</span>`;
+        }
+
+        const welcomeSub = document.getElementById("welcome-stock-summary");
+        if (welcomeSub) {
+            welcomeSub.innerHTML = `Esto es lo que ocurre hoy en almacén: <strong>${lowItems.length} equipos por reponer</strong> y <strong>${kardexMovs.length} movimientos</strong> en Kardex.`;
+        }
+
+        const thumbsEl = document.getElementById("dash-low-thumbs");
+        if (thumbsEl) {
+            thumbsEl.innerHTML = lowItems.slice(0, 3).map(p =>
+                `<img src="${p.imageUrl}" alt="${p.sku}" title="${p.name}" onerror="this.src='https://images.unsplash.com/photo-1558494949-ef010cbdcc31?w=100&auto=format&fit=crop&q=80'">`
+            ).join("");
+        }
+
+        this.renderStockHealthGauge(healthPct);
+
         const alertListEl = document.getElementById("summary-mini-alerts");
         if (alertListEl) {
-            const alerts = window.alertManager.getActiveAlerts();
-            alertListEl.innerHTML = alerts.map(a => `
-                <div style="display: flex; align-items: center; justify-content: space-between; padding: 0.75rem 1rem; background: var(--bg-surface-hover); border-radius: 10px; margin-bottom: 0.5rem; border-left: 4px solid ${a.severity === 'CRITICAL' ? '#ef4444' : '#f59e0b'};">
-                    <div>
-                        <strong style="font-size: 0.85rem; color: var(--text-main);">${a.title}</strong>
-                        <div style="font-size: 0.75rem; color: var(--text-muted);">SKU: ${a.sku} • ${a.timestamp}</div>
+            if (alerts.length === 0) {
+                alertListEl.innerHTML = `<div style="font-size: 0.78rem; color: var(--brand-primary); font-weight: 700;">Sin alertas activas en almacén.</div>`;
+            } else {
+                alertListEl.innerHTML = alerts.slice(0, 2).map(a => `
+                    <div class="mini-alert-row ${a.severity === 'CRITICAL' ? 'is-critical' : ''}">
+                        <div style="min-width: 0;">
+                            <div style="font-size: 0.78rem; font-weight: 800; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${a.title}</div>
+                            <div style="font-size: 0.7rem; color: var(--text-muted);">${a.sku} &bull; ${a.timestamp}</div>
+                        </div>
+                        <button type="button" class="btn-soft-pill" onclick="window.app.navigate('alerts')">Ver</button>
                     </div>
-                    <button class="btn-logout btn-animated" style="font-size: 0.75rem; padding: 0.3rem 0.65rem;" onclick="window.app.navigate('alerts')">Ver Alerta</button>
-                </div>
-            `).join("");
+                `).join("");
+            }
         }
     }
 
     renderProductsTable() {
+        const allProducts = window.inventoryManager ? window.inventoryManager.getAll() : [];
         const tbody = document.getElementById("products-table-body");
+        const gridBody = document.getElementById("products-grid-body");
         const countLabel = document.getElementById("table-count-label");
-        if (!tbody) return;
+        const I = window.CrollIcons || {};
 
-        const filtered = window.inventoryManager.filterProducts({
+        // Actualizar KPIs del Catálogo
+        let totalUnits = 0;
+        let totalValue = 0;
+        let lowCount = 0;
+        let outCount = 0;
+        const catCounts = { ALL: allProducts.length, "CAT-SERV": 0, "CAT-ELEC": 0, "CAT-COMP": 0, "CAT-SENS": 0, "CAT-ACC": 0 };
+
+        allProducts.forEach(p => {
+            totalUnits += p.stockCurrent || 0;
+            totalValue += (p.stockCurrent || 0) * (p.unitPrice || 0);
+            if (p.status === "OUT_OF_STOCK") { outCount++; lowCount++; }
+            else if (p.status === "LOW_STOCK") { lowCount++; }
+            if (catCounts[p.categoryCode] !== undefined) catCounts[p.categoryCode]++;
+        });
+
+        const setText = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+        setText("cat-kpi-skus", String(allProducts.length));
+        setText("cat-kpi-units", totalUnits.toLocaleString("es-PE"));
+        setText("cat-kpi-value", `S/. ${Math.round(totalValue).toLocaleString("es-PE")}`);
+        setText("cat-kpi-low", String(lowCount));
+        setText("cat-kpi-out-pill", `${outCount} agotado${outCount === 1 ? "" : "s"}`);
+        setText("low-only-count", String(lowCount));
+
+        setText("count-cat-ALL", String(catCounts.ALL));
+        setText("count-cat-SERV", String(catCounts["CAT-SERV"]));
+        setText("count-cat-ELEC", String(catCounts["CAT-ELEC"]));
+        setText("count-cat-COMP", String(catCounts["CAT-COMP"]));
+        setText("count-cat-SENS", String(catCounts["CAT-SENS"]));
+        setText("count-cat-ACC", String(catCounts["CAT-ACC"]));
+
+        document.querySelectorAll("#catalog-category-pills .cat-pill-btn").forEach(btn => {
+            btn.classList.toggle("active", btn.getAttribute("data-cat") === this.activeCategory);
+        });
+
+        const lowBtn = document.getElementById("btn-filter-low-only");
+        if (lowBtn) lowBtn.classList.toggle("active-filter", this.lowStockOnly);
+
+        let filtered = window.inventoryManager.filterProducts({
             search: this.activeSearch,
             category: this.activeCategory,
             weightRange: this.activeWeight
         });
 
-        if (countLabel) {
-            countLabel.textContent = `Mostrando ${filtered.length} de ${window.inventoryManager.getAll().length} artículos`;
+        if (this.lowStockOnly) {
+            filtered = filtered.filter(p => p.status === "LOW_STOCK" || p.status === "OUT_OF_STOCK");
         }
 
+        if (countLabel) {
+            countLabel.textContent = `Mostrando ${filtered.length} de ${allProducts.length} artículos`;
+        }
+
+        this.setCatalogViewMode(this.catalogViewMode);
+
+        // Render Grid View (estilo video)
+        if (gridBody) {
+            if (filtered.length === 0) {
+                gridBody.innerHTML = `
+                    <div class="vessa-card" style="grid-column: 1 / -1; text-align: center; padding: 2.5rem; color: var(--text-muted);">
+                        No se encontraron productos para el filtro seleccionado.
+                    </div>
+                `;
+            } else {
+                gridBody.innerHTML = filtered.map(p => {
+                    let pillClass = "media-status-ok";
+                    let pillIcon = I.checkCircle ? I.checkCircle("", 12) : "";
+                    let pillText = "En stock";
+                    let meterClass = "";
+
+                    if (p.status === "OUT_OF_STOCK") {
+                        pillClass = "media-status-out";
+                        pillIcon = I.alertTriangle ? I.alertTriangle("", 12) : "";
+                        pillText = "Agotado";
+                        meterClass = "is-out";
+                    } else if (p.status === "LOW_STOCK") {
+                        pillClass = "media-status-low";
+                        pillIcon = I.alertTriangle ? I.alertTriangle("", 12) : "";
+                        pillText = "Stock bajo";
+                        meterClass = "is-low";
+                    }
+
+                    const maxRef = Math.max(p.stockMax || 20, p.stockCurrent || 1);
+                    const pct = Math.min(100, Math.round(((p.stockCurrent || 0) / maxRef) * 100));
+                    const shortCat = (p.category || "").split("&")[0].trim();
+
+                    return `
+                        <article class="catalog-product-card">
+                            <div class="product-card-media">
+                                <img src="${p.imageUrl}" alt="${p.name}" onerror="this.src='https://images.unsplash.com/photo-1558494949-ef010cbdcc31?w=500&auto=format&fit=crop&q=80'">
+                                <span class="media-status-pill ${pillClass}">${pillIcon} <span>${pillText}</span></span>
+                            </div>
+                            <div class="product-card-body">
+                                <div class="product-card-title-row">
+                                    <h3 class="product-card-name" title="${p.name}">${p.name}</h3>
+                                    <span class="product-cat-tag">${shortCat}</span>
+                                </div>
+                                <div class="product-card-sku">${p.sku} &bull; ${p.brand || "Croll Tech"}</div>
+                                <div class="product-card-price-row">
+                                    <span class="product-card-price">S/. ${p.unitPrice.toLocaleString("es-PE", { minimumFractionDigits: 2 })}</span>
+                                    <span class="product-card-weight">${p.unitWeightKg} kg</span>
+                                </div>
+                                <div class="product-stock-meter">
+                                    <div class="stock-meter-row">
+                                        <span>${p.section || "SEC-A"}</span>
+                                        <div class="stock-meter-track">
+                                            <div class="stock-meter-fill ${meterClass}" style="width: ${pct}%;"></div>
+                                        </div>
+                                        <span class="stock-meter-qty">${p.stockCurrent}</span>
+                                    </div>
+                                    <div class="product-card-actions">
+                                        <div class="product-card-actions-left">
+                                            <button type="button" class="btn-icon-sq" onclick="window.labelsManager.openPrintModal('${p.id}')" title="Imprimir etiqueta">
+                                                ${I.tag ? I.tag("", 14) : ""}
+                                            </button>
+                                            <button type="button" class="btn-icon-sq" onclick="window.app.openEditProductModal('${p.id}')" title="Editar producto">
+                                                ${I.edit ? I.edit("", 14) : ""}
+                                            </button>
+                                            <button type="button" class="btn-icon-sq btn-icon-danger" onclick="window.app.deleteProduct('${p.id}')" title="Eliminar producto">
+                                                ${I.trash ? I.trash("", 14) : ""}
+                                            </button>
+                                        </div>
+                                        <button type="button" class="btn-soft-pill" onclick="window.scanner.openScanResultModal(window.inventoryManager.getById('${p.id}'))">
+                                            ${I.arrowsSwitch ? I.arrowsSwitch("", 13) : ""}
+                                            <span>Operar</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </article>
+                    `;
+                }).join("");
+            }
+        }
+
+        // Render List Table View
+        if (!tbody) return;
         if (filtered.length === 0) {
             tbody.innerHTML = `
                 <tr>
-                    <td colspan="7" style="text-align: center; padding: 2.5rem; color: var(--text-muted);">
+                    <td colspan="8" style="text-align: center; padding: 2.5rem; color: var(--text-muted);">
                         No se encontraron productos registrados en esta categoría o filtro.
                     </td>
                 </tr>
@@ -352,16 +781,16 @@ class CrollApp {
         }
 
         tbody.innerHTML = filtered.map(p => {
-            let statusBadge = `<span class="badge-status badge-in-stock">En Stock (${p.stockCurrent})</span>`;
+            let statusBadge = `<span class="badge-status badge-in-stock">${I.checkCircle ? I.checkCircle("", 12) : ""} En Stock (${p.stockCurrent})</span>`;
             if (p.status === "OUT_OF_STOCK") {
-                statusBadge = `<span class="badge-status badge-out-of-stock">Agotado (0 uds)</span>`;
+                statusBadge = `<span class="badge-status badge-out-of-stock">${I.alertTriangle ? I.alertTriangle("", 12) : ""} Agotado (0 uds)</span>`;
             } else if (p.status === "LOW_STOCK") {
-                statusBadge = `<span class="badge-status badge-low-stock">Stock Crítico (${p.stockCurrent})</span>`;
+                statusBadge = `<span class="badge-status badge-low-stock">${I.alertTriangle ? I.alertTriangle("", 12) : ""} Crítico (${p.stockCurrent})</span>`;
             }
 
-            const totalVal = (p.unitPrice * p.stockCurrent).toLocaleString('es-PE', { minimumFractionDigits: 2 });
+            const totalVal = (p.unitPrice * p.stockCurrent).toLocaleString("es-PE", { minimumFractionDigits: 2 });
             const totalKg = (p.unitWeightKg * p.stockCurrent).toFixed(1);
-            const locationCode = p.locationCode || `${p.section || 'SEC-A'} • ${p.rack || 'EST-01'} • ${p.shelfLevel || 'NIV-1'}`;
+            const locationCode = p.locationCode || `${p.section || "SEC-A"} • ${p.rack || "EST-01"} • ${p.shelfLevel || "NIV-1"}`;
 
             return `
                 <tr>
@@ -369,36 +798,35 @@ class CrollApp {
                         <div class="product-row-info">
                             <img src="${p.imageUrl}" alt="${p.name}" class="product-thumb" onerror="this.src='https://images.unsplash.com/photo-1558494949-ef010cbdcc31?w=100&auto=format&fit=crop&q=80'">
                             <div>
-                                <div style="font-weight: 800; color: var(--text-main); font-size: 0.9rem;">${p.name}</div>
-                                <div class="sku-code-pill">${p.sku} • Barra: ${p.barcode} • Marca: ${p.brand || 'Tech'}</div>
+                                <div style="font-weight: 800; color: var(--text-main); font-size: 0.88rem;">${p.name}</div>
+                                <div class="sku-code-pill">${p.sku} &bull; Barra: ${p.barcode}</div>
                             </div>
                         </div>
                     </td>
-                    <td><strong style="font-size: 0.825rem; color: var(--text-muted);">${p.category}</strong></td>
+                    <td><strong style="font-size: 0.8rem; color: var(--text-muted);">${p.category}</strong></td>
                     <td>
-                        <span class="location-tag-pill">📍 ${locationCode}</span>
-                        <div style="font-size: 0.7rem; color: var(--text-muted); margin-top: 3px;">${p.sectionName || 'Sección General'}</div>
+                        <span class="location-tag-pill">${I.mapPin ? I.mapPin("", 12) : ""} ${locationCode}</span>
                     </td>
                     <td>
                         <div style="font-weight: 700; color: var(--text-main);">${p.unitWeightKg} kg</div>
-                        <div style="font-size: 0.725rem; color: var(--text-muted);">Total: ${totalKg} kg</div>
+                        <div style="font-size: 0.72rem; color: var(--text-muted);">Total: ${totalKg} kg</div>
                     </td>
-                    <td style="font-weight: 600;">S/. ${p.unitPrice.toLocaleString('es-PE', { minimumFractionDigits: 2 })}</td>
-                    <td style="font-weight: 800; color: #0077b6;">S/. ${totalVal}</td>
+                    <td style="font-weight: 600; font-family: var(--font-mono);">S/. ${p.unitPrice.toLocaleString("es-PE", { minimumFractionDigits: 2 })}</td>
+                    <td style="font-weight: 800; color: var(--brand-primary); font-family: var(--font-mono);">S/. ${totalVal}</td>
                     <td>${statusBadge}</td>
                     <td style="text-align: right;">
-                        <div style="display: flex; gap: 0.35rem; justify-content: flex-end;">
-                            <button class="btn-primary-action btn-animated" style="padding: 0.35rem 0.55rem; font-size: 0.725rem;" onclick="window.labelsManager.openPrintModal('${p.id}')" title="Imprimir Etiqueta Térmica con Código de Barras y QR">
-                                🏷️
+                        <div style="display: flex; gap: 0.35rem; justify-content: flex-end; align-items: center;">
+                            <button type="button" class="btn-icon-sq" onclick="window.labelsManager.openPrintModal('${p.id}')" title="Imprimir Etiqueta">
+                                ${I.tag ? I.tag("", 14) : ""}
                             </button>
-                            <button class="btn-primary-action btn-animated" style="padding: 0.35rem 0.55rem; font-size: 0.725rem; background: #0284c7;" onclick="window.app.openEditProductModal('${p.id}')" title="Editar Información del Producto">
-                                ✏️
+                            <button type="button" class="btn-icon-sq" onclick="window.app.openEditProductModal('${p.id}')" title="Editar Producto">
+                                ${I.edit ? I.edit("", 14) : ""}
                             </button>
-                            <button class="btn-login-submit btn-animated" style="width: auto; margin-top: 0; padding: 0.35rem 0.7rem; font-size: 0.725rem;" onclick="window.scanner.openScanResultModal(window.inventoryManager.getById('${p.id}'))" title="Operación Entrada / Salida">
-                                Operar
+                            <button type="button" class="btn-soft-pill" onclick="window.scanner.openScanResultModal(window.inventoryManager.getById('${p.id}'))" title="Entrada / Salida">
+                                ${I.arrowsSwitch ? I.arrowsSwitch("", 13) : ""} <span>Operar</span>
                             </button>
-                            <button class="btn-logout btn-animated" style="padding: 0.35rem 0.55rem; font-size: 0.725rem; color: #ef4444; border-color: rgba(239, 68, 68, 0.3);" onclick="window.app.deleteProduct('${p.id}')" title="Eliminar Producto del Catálogo">
-                                🗑️
+                            <button type="button" class="btn-icon-sq btn-icon-danger" onclick="window.app.deleteProduct('${p.id}')" title="Eliminar Producto">
+                                ${I.trash ? I.trash("", 14) : ""}
                             </button>
                         </div>
                     </td>
@@ -413,7 +841,7 @@ class CrollApp {
         const products = window.inventoryManager ? window.inventoryManager.getAll() : [];
         const currentVal = select.value || "ALL";
 
-        let html = '<option value="ALL">📦 Kardex Consolidado (Todos los Productos)</option>';
+        let html = '<option value="ALL">Kardex Consolidado (Todos los Productos)</option>';
         products.forEach(p => {
             html += `<option value="${p.id}">${p.sku} - ${p.name} (Stock: ${p.stockCurrent})</option>`;
         });
@@ -451,32 +879,23 @@ class CrollApp {
         const filtered = window.kardexManager.getFilteredMovements();
         const summary = window.kardexManager.getProductKardexSummary(window.kardexManager.selectedProductId);
 
-        // Actualizar KPIs de Kardex
-        const inValEl = document.getElementById("kardex-kpi-in-val");
-        const inQtyEl = document.getElementById("kardex-kpi-in-qty");
-        const outValEl = document.getElementById("kardex-kpi-out-val");
-        const outQtyEl = document.getElementById("kardex-kpi-out-qty");
-        const stockQtyEl = document.getElementById("kardex-kpi-stock-qty");
-        const stockWeightEl = document.getElementById("kardex-kpi-stock-weight");
-        const totalValEl = document.getElementById("kardex-kpi-total-val");
-        const avgCostEl = document.getElementById("kardex-kpi-avg-cost");
-        const countBadge = document.getElementById("kardex-records-count");
-        const subtitleEl = document.getElementById("kardex-card-subtitle");
+        const setText = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
 
         if (summary) {
-            if (inValEl) inValEl.textContent = `S/. ${summary.totalInVal.toLocaleString('es-PE', { minimumFractionDigits: 2 })}`;
-            if (inQtyEl) inQtyEl.textContent = `${summary.totalInQty} unidades ingresadas`;
-            if (outValEl) outValEl.textContent = `S/. ${summary.totalOutVal.toLocaleString('es-PE', { minimumFractionDigits: 2 })}`;
-            if (outQtyEl) outQtyEl.textContent = `${summary.totalOutQty} unidades despachadas`;
-            if (stockQtyEl) stockQtyEl.textContent = `${summary.currentStock} uds`;
-            if (stockWeightEl) stockWeightEl.textContent = `${summary.currentWeightKg.toFixed(1)} kg en existencias`;
-            if (totalValEl) totalValEl.textContent = `S/. ${summary.currentVal.toLocaleString('es-PE', { minimumFractionDigits: 2 })}`;
-            if (avgCostEl) avgCostEl.textContent = `Costo Unitario: S/. ${summary.avgUnitCost.toLocaleString('es-PE', { minimumFractionDigits: 2 })}`;
+            setText("kardex-kpi-in-val", `S/. ${summary.totalInVal.toLocaleString("es-PE", { minimumFractionDigits: 2 })}`);
+            setText("kardex-kpi-in-qty", `${summary.totalInQty} unidades ingresadas`);
+            setText("kardex-kpi-out-val", `S/. ${summary.totalOutVal.toLocaleString("es-PE", { minimumFractionDigits: 2 })}`);
+            setText("kardex-kpi-out-qty", `${summary.totalOutQty} unidades despachadas`);
+            setText("kardex-kpi-stock-qty", `${summary.currentStock} uds`);
+            setText("kardex-kpi-stock-weight", `${summary.currentWeightKg.toFixed(1)} kg en existencias`);
+            setText("kardex-kpi-total-val", `S/. ${summary.currentVal.toLocaleString("es-PE", { minimumFractionDigits: 2 })}`);
+            setText("kardex-kpi-avg-cost", `Costo Unitario: S/. ${summary.avgUnitCost.toLocaleString("es-PE", { minimumFractionDigits: 2 })}`);
         }
 
-        if (countBadge) countBadge.textContent = `${filtered.length} Movimientos Registrados`;
+        setText("kardex-records-count", `${filtered.length} Movimientos`);
+        const subtitleEl = document.getElementById("kardex-card-subtitle");
         if (subtitleEl && summary) {
-            subtitleEl.textContent = summary.isConsolidated 
+            subtitleEl.textContent = summary.isConsolidated
                 ? "Mostrando movimientos de todos los productos tecnológicos • Valorado en Soles (S/.)"
                 : `Kardex Individual: [${summary.sku}] ${summary.title} • Stock: ${summary.currentStock} uds`;
         }
@@ -493,62 +912,47 @@ class CrollApp {
         }
 
         tbody.innerHTML = filtered.map(m => {
-            const isEntry = m.type === "INBOUND";
-            const isAdjustment = m.type === "ADJUSTMENT";
-            
             let opBadgeClass = "kardex-badge-in";
             let opIcon = "+";
             if (m.type === "OUTBOUND") {
                 opBadgeClass = "kardex-badge-out";
                 opIcon = "-";
-            } else if (isAdjustment) {
+            } else if (m.type === "ADJUSTMENT") {
                 opBadgeClass = "kardex-badge-adj";
                 opIcon = "~";
             }
 
-            const inQtyStr = m.inQty > 0 ? `${m.inQty}` : "-";
-            const inCostStr = m.inCostUnit > 0 ? `S/. ${m.inCostUnit.toLocaleString('es-PE', { minimumFractionDigits: 2 })}` : "-";
-            const inTotalStr = m.inTotalCost > 0 ? `S/. ${m.inTotalCost.toLocaleString('es-PE', { minimumFractionDigits: 2 })}` : "-";
-
-            const outQtyStr = m.outQty > 0 ? `${m.outQty}` : "-";
-            const outCostStr = m.outCostUnit > 0 ? `S/. ${m.outCostUnit.toLocaleString('es-PE', { minimumFractionDigits: 2 })}` : "-";
-            const outTotalStr = m.outTotalCost > 0 ? `S/. ${m.outTotalCost.toLocaleString('es-PE', { minimumFractionDigits: 2 })}` : "-";
-
-            const balQtyStr = `${m.balanceQty} uds`;
-            const balAvgStr = `S/. ${(m.balanceCostAvg || 0).toLocaleString('es-PE', { minimumFractionDigits: 2 })}`;
-            const balTotalStr = `S/. ${(m.balanceTotalValue || 0).toLocaleString('es-PE', { minimumFractionDigits: 2 })}`;
+            const fmt = (n) => n > 0 ? `S/. ${n.toLocaleString("es-PE", { minimumFractionDigits: 2 })}` : "-";
 
             return `
                 <tr>
                     <td>
-                        <div style="font-family: var(--font-mono); font-size: 0.775rem; font-weight: 700;">${m.date.slice(0, 10)}</div>
+                        <div style="font-family: var(--font-mono); font-size: 0.76rem; font-weight: 700;">${m.date.slice(0, 10)}</div>
                         <div style="color: var(--text-muted); font-size: 0.7rem;">${m.date.slice(11, 19)}</div>
                     </td>
+                    <td><span class="kardex-badge-op ${opBadgeClass}">${opIcon} ${m.operationLabel}</span></td>
                     <td>
-                        <span class="kardex-badge-op ${opBadgeClass}">${opIcon} ${m.operationLabel}</span>
-                    </td>
-                    <td>
-                        <div style="font-family: var(--font-mono); font-weight: 700; font-size: 0.8rem; color: var(--text-main);">${m.documentNumber}</div>
+                        <div style="font-family: var(--font-mono); font-weight: 700; font-size: 0.78rem; color: var(--text-main);">${m.documentNumber}</div>
                         <div style="font-size: 0.7rem; color: var(--text-muted);">${m.documentType}</div>
                     </td>
                     <td>
-                        <div style="font-weight: 800; font-size: 0.825rem; color: var(--text-main); max-width: 220px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${m.productName}">
+                        <div style="font-weight: 800; font-size: 0.82rem; color: var(--text-main); max-width: 220px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${m.productName}">
                             ${m.productName}
                         </div>
-                        <div class="sku-code-pill" style="font-size: 0.675rem;">${m.sku}</div>
+                        <div class="sku-code-pill" style="font-size: 0.68rem;">${m.sku}</div>
                     </td>
-                    <td class="td-in-highlight" style="text-align: center;">${inQtyStr}</td>
-                    <td style="font-size: 0.775rem;">${inCostStr}</td>
-                    <td class="td-in-highlight">${inTotalStr}</td>
-                    <td class="td-out-highlight" style="text-align: center;">${outQtyStr}</td>
-                    <td style="font-size: 0.775rem;">${outCostStr}</td>
-                    <td class="td-out-highlight">${outTotalStr}</td>
-                    <td class="td-bal-highlight" style="text-align: center;">${balQtyStr}</td>
-                    <td style="font-size: 0.775rem; font-weight: 600;">${balAvgStr}</td>
-                    <td class="td-bal-highlight">${balTotalStr}</td>
+                    <td class="td-in-highlight" style="text-align: center;">${m.inQty > 0 ? m.inQty : "-"}</td>
+                    <td style="font-size: 0.77rem;">${fmt(m.inCostUnit)}</td>
+                    <td class="td-in-highlight">${fmt(m.inTotalCost)}</td>
+                    <td class="td-out-highlight" style="text-align: center;">${m.outQty > 0 ? m.outQty : "-"}</td>
+                    <td style="font-size: 0.77rem;">${fmt(m.outCostUnit)}</td>
+                    <td class="td-out-highlight">${fmt(m.outTotalCost)}</td>
+                    <td class="td-bal-highlight" style="text-align: center;">${m.balanceQty} uds</td>
+                    <td style="font-size: 0.77rem; font-weight: 600;">S/. ${(m.balanceCostAvg || 0).toLocaleString("es-PE", { minimumFractionDigits: 2 })}</td>
+                    <td class="td-bal-highlight">S/. ${(m.balanceTotalValue || 0).toLocaleString("es-PE", { minimumFractionDigits: 2 })}</td>
                     <td>
-                        <div style="font-weight: 600; font-size: 0.8rem;">${m.operator}</div>
-                        <div style="font-size: 0.7rem; color: var(--text-muted);">${m.originDestination || 'Almacén'}</div>
+                        <div style="font-weight: 600; font-size: 0.78rem;">${m.operator}</div>
+                        <div style="font-size: 0.7rem; color: var(--text-muted);">${m.originDestination || "Almacén"}</div>
                     </td>
                 </tr>
             `;
@@ -560,14 +964,28 @@ class CrollApp {
         if (!prodSelect) return;
 
         const products = window.inventoryManager.getAll();
-        prodSelect.innerHTML = products.map(p => 
+        prodSelect.innerHTML = products.map(p =>
             `<option value="${p.id}">${p.sku} - ${p.name} (Stock: ${p.stockCurrent})</option>`
         ).join("");
 
-        if (window.kardexManager.selectedProductId !== "ALL") {
+        if (window.kardexManager && window.kardexManager.selectedProductId !== "ALL") {
             prodSelect.value = window.kardexManager.selectedProductId;
         }
 
+        const typeEl = document.getElementById("kardex-modal-type");
+        if (typeEl) typeEl.value = "INBOUND";
+        const docNumEl = document.getElementById("kardex-modal-doc-num");
+        if (docNumEl) docNumEl.value = "";
+        const qtyEl = document.getElementById("kardex-modal-qty");
+        if (qtyEl) qtyEl.value = "1";
+        const destEl = document.getElementById("kardex-modal-dest");
+        if (destEl) destEl.value = "";
+        const notesEl = document.getElementById("kardex-modal-notes");
+        if (notesEl) notesEl.value = "";
+        const opEl = document.getElementById("kardex-modal-operator");
+        if (opEl) opEl.value = this.currentUser?.name || "Administrador Croll";
+
+        this.handleKardexModalTypeChange("INBOUND");
         this.updateKardexModalProductDetails(prodSelect.value);
         this.openModal("add-kardex-modal");
     }
@@ -578,23 +996,35 @@ class CrollApp {
 
         const costInput = document.getElementById("kardex-modal-cost");
         if (costInput) costInput.value = prod.unitPrice.toFixed(2);
-
         this.calculateKardexModalTotals();
     }
 
     handleKardexModalTypeChange(type) {
         const submitBtn = document.getElementById("btn-kardex-submit");
+        const opSelect = document.getElementById("kardex-modal-op-type");
+        const docSelect = document.getElementById("kardex-modal-doc-type");
+
         if (submitBtn) {
             if (type === "OUTBOUND") {
-                submitBtn.style.background = "#dc2626";
+                submitBtn.style.background = "var(--brand-rose)";
                 submitBtn.textContent = "Registrar Salida / Despacho";
             } else if (type === "INBOUND") {
-                submitBtn.style.background = "#16a34a";
+                submitBtn.style.background = "";
                 submitBtn.textContent = "Registrar Entrada / Compra";
             } else {
-                submitBtn.style.background = "#f59e0b";
+                submitBtn.style.background = "var(--brand-amber)";
                 submitBtn.textContent = "Registrar Ajuste";
             }
+        }
+        if (opSelect) {
+            if (type === "OUTBOUND") opSelect.value = "DESPACHO_OPERACION";
+            else if (type === "ADJUSTMENT") opSelect.value = "AJUSTE_INVENTARIO";
+            else opSelect.value = "COMPRA_RECEPCION";
+        }
+        if (docSelect) {
+            if (type === "OUTBOUND") docSelect.value = "VALE_SALIDA";
+            else if (type === "ADJUSTMENT") docSelect.value = "ACTA_AUDITORIA";
+            else docSelect.value = "GUIA_REMISIÓN";
         }
         this.calculateKardexModalTotals();
     }
@@ -608,22 +1038,22 @@ class CrollApp {
         const cost = parseFloat(document.getElementById("kardex-modal-cost")?.value || prod.unitPrice);
         const type = document.getElementById("kardex-modal-type")?.value || "INBOUND";
 
-        const curStockEl = document.getElementById("kardex-modal-preview-current-stock");
-        const resStockEl = document.getElementById("kardex-modal-preview-result-stock");
-        const totalValEl = document.getElementById("kardex-modal-preview-total-val");
-        const totalKgEl = document.getElementById("kardex-modal-preview-total-kg");
-
         let resulting = prod.stockCurrent;
         if (type === "INBOUND") resulting = prod.stockCurrent + qty;
         else if (type === "OUTBOUND") resulting = Math.max(0, prod.stockCurrent - qty);
         else resulting = qty;
 
+        const curStockEl = document.getElementById("kardex-modal-preview-current-stock");
+        const resStockEl = document.getElementById("kardex-modal-preview-result-stock");
+        const totalValEl = document.getElementById("kardex-modal-preview-total-val");
+        const totalKgEl = document.getElementById("kardex-modal-preview-total-kg");
+
         if (curStockEl) curStockEl.textContent = `${prod.stockCurrent} unidades`;
         if (resStockEl) {
             resStockEl.textContent = `${resulting} unidades`;
-            resStockEl.style.color = resulting <= prod.stockMin ? '#dc2626' : '#0077b6';
+            resStockEl.style.color = resulting <= prod.stockMin ? "var(--brand-rose)" : "var(--brand-primary)";
         }
-        if (totalValEl) totalValEl.textContent = `S/. ${(qty * cost).toLocaleString('es-PE', { minimumFractionDigits: 2 })}`;
+        if (totalValEl) totalValEl.textContent = `S/. ${(qty * cost).toLocaleString("es-PE", { minimumFractionDigits: 2 })}`;
         if (totalKgEl) totalKgEl.textContent = `${(qty * prod.unitWeightKg).toFixed(2)} kg`;
     }
 
@@ -641,7 +1071,15 @@ class CrollApp {
             const notes = document.getElementById("kardex-modal-notes").value.trim();
 
             if (!documentNumber) {
-                alert("Por favor ingrese el número de Guía o Comprobante.");
+                this.showToast("Ingrese el número de Guía o Comprobante.", "error");
+                return;
+            }
+            if (Number.isNaN(quantity) || quantity < 1) {
+                this.showToast("La cantidad debe ser mayor o igual a 1.", "error");
+                return;
+            }
+            if (Number.isNaN(unitCost) || unitCost < 0) {
+                this.showToast("El costo unitario no es válido.", "error");
                 return;
             }
 
@@ -662,36 +1100,43 @@ class CrollApp {
             this.renderKardexTable();
             this.renderProductsTable();
             this.updateSummaryData();
-            this.showToast(`✅ Movimiento Kardex registrado: ${mov.documentNumber}`);
+            if (window.warehouseMap) window.warehouseMap.render();
+            this.showToast(`Movimiento Kardex registrado: ${mov.documentNumber}`, "success");
         } catch (err) {
-            alert(err.message || "Error al registrar en Kardex");
+            this.showToast(err.message || "Error al registrar en Kardex", "error");
         }
     }
 
     renderAlertsView() {
         const container = document.getElementById("alerts-view-list");
         if (!container) return;
+        const I = window.CrollIcons || {};
 
         const alerts = window.alertManager.getActiveAlerts();
         if (alerts.length === 0) {
             container.innerHTML = `
-                <div style="text-align: center; padding: 3rem; color: #16a34a;">
-                    <h3>¡Todo en Orden!</h3>
-                    <p style="color: var(--text-muted); font-size: 0.9rem;">No hay alertas pendientes de stock ni excesos de peso.</p>
+                <div class="vessa-card" style="text-align: center; padding: 3rem;">
+                    <div style="color: var(--brand-primary); margin-bottom: 0.75rem;">${I.checkCircle ? I.checkCircle("", 36) : ""}</div>
+                    <h3 style="font-size: 1.15rem; font-weight: 800;">Todo en orden</h3>
+                    <p style="color: var(--text-muted); font-size: 0.88rem; margin-top: 0.35rem;">No hay alertas pendientes de stock ni excesos de peso.</p>
                 </div>
             `;
             return;
         }
 
         container.innerHTML = alerts.map(a => `
-            <div style="background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: 16px; padding: 1.25rem 1.5rem; margin-bottom: 1rem; display: flex; align-items: center; justify-content: space-between; border-left: 5px solid ${a.severity === 'CRITICAL' ? '#ef4444' : '#f59e0b'}; box-shadow: var(--shadow-card);">
+            <div class="vessa-card" style="margin-bottom: 0.9rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; border-left: 5px solid ${a.severity === 'CRITICAL' ? 'var(--brand-rose)' : 'var(--brand-amber)'};">
                 <div>
-                    <h4 style="font-size: 1.05rem; font-weight: 800; color: var(--text-main); margin-bottom: 0.25rem;">${a.title}</h4>
-                    <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.4rem;">${a.message}</p>
-                    <div style="font-size: 0.75rem; color: var(--text-muted);">SKU: <span class="sku-code-pill">${a.sku}</span> • ${a.timestamp}</div>
+                    <h4 style="font-size: 1rem; font-weight: 800; color: var(--text-main); margin-bottom: 0.25rem; display: flex; align-items: center; gap: 0.45rem;">
+                        <span style="color: ${a.severity === 'CRITICAL' ? 'var(--brand-rose)' : 'var(--brand-amber)'}; display: inline-flex;">${I.alertTriangle ? I.alertTriangle("", 17) : ""}</span>
+                        <span>${a.title}</span>
+                    </h4>
+                    <p style="font-size: 0.84rem; color: var(--text-muted); margin-bottom: 0.4rem;">${a.message}</p>
+                    <div style="font-size: 0.75rem; color: var(--text-muted);">SKU: <span class="sku-code-pill">${a.sku}</span> &bull; ${a.timestamp}</div>
                 </div>
-                <button class="btn-login-submit btn-animated" style="width: auto; margin-top: 0; padding: 0.5rem 1.15rem; font-size: 0.8rem;" onclick="window.app.resolveAlert('${a.id}')">
-                    Marcar Atendida
+                <button type="button" class="btn-emerald-pill btn-animated" onclick="window.app.resolveAlert('${a.id}')">
+                    ${I.check ? I.check("", 15) : ""}
+                    <span>Marcar Atendida</span>
                 </button>
             </div>
         `).join("");
@@ -700,38 +1145,93 @@ class CrollApp {
     resolveAlert(id) {
         window.alertManager.resolveAlert(id);
         this.renderAlertsView();
-        this.showToast("Alerta resuelta.");
+        this.updateSummaryData();
+        this.showToast("Alerta marcada como atendida.", "success");
+    }
+
+    setReportPeriod(period, btnEl) {
+        if (btnEl) {
+            btnEl.parentElement.querySelectorAll(".period-pill-btn").forEach(b => b.classList.remove("active"));
+            btnEl.classList.add("active");
+        }
+        if (window.statsManager) {
+            window.statsManager.renderReportsChart(period);
+        }
     }
 
     renderReportsView() {
-        const products = window.inventoryManager.getAll();
+        const products = window.inventoryManager ? window.inventoryManager.getAll() : [];
+        const kardexSummary = window.kardexManager ? window.kardexManager.getProductKardexSummary("ALL") : null;
         const reportTable = document.getElementById("reports-summary-table");
-        if (!reportTable) return;
+        const rankingEl = document.getElementById("reports-category-ranking");
 
         let totalVal = 0;
         let totalKg = 0;
+        let totalUnits = 0;
+        const byCat = {};
 
         products.forEach(p => {
-            totalVal += p.stockCurrent * p.unitPrice;
-            totalKg += p.stockCurrent * p.unitWeightKg;
+            const sub = (p.stockCurrent || 0) * (p.unitPrice || 0);
+            totalVal += sub;
+            totalKg += (p.stockCurrent || 0) * (p.unitWeightKg || 0);
+            totalUnits += p.stockCurrent || 0;
+
+            if (!byCat[p.category]) byCat[p.category] = { name: p.category, value: 0, skus: 0 };
+            byCat[p.category].value += sub;
+            byCat[p.category].skus += 1;
         });
 
-        const elVal = document.getElementById("report-total-val");
-        const elKg = document.getElementById("report-total-kg");
-        if (elVal) elVal.textContent = `S/. ${totalVal.toLocaleString('es-PE', { minimumFractionDigits: 2 })}`;
-        if (elKg) elKg.textContent = `${(totalKg / 1000).toFixed(2)} Ton (${totalKg.toLocaleString('es-PE')} kg)`;
+        const setText = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+        setText("report-total-val", `S/. ${Math.round(totalVal).toLocaleString("es-PE")}`);
+        setText("report-total-kg", `${(totalKg / 1000).toFixed(2)} Ton`);
+        setText("report-total-units", `${totalUnits.toLocaleString("es-PE")} uds`);
+        if (kardexSummary) {
+            setText("report-in-val", `S/. ${Math.round(kardexSummary.totalInVal).toLocaleString("es-PE")}`);
+            setText("report-out-val", `S/. ${Math.round(kardexSummary.totalOutVal).toLocaleString("es-PE")}`);
+        }
 
-        reportTable.innerHTML = products.map(p => `
-            <tr>
-                <td><strong>${p.sku}</strong></td>
-                <td>${p.name}</td>
-                <td>${p.category}</td>
-                <td>${p.stockCurrent} uds</td>
-                <td>${p.unitWeightKg} kg</td>
-                <td>S/. ${p.unitPrice.toLocaleString('es-PE', { minimumFractionDigits: 2 })}</td>
-                <td style="font-weight: 800; color: #0077b6;">S/. ${(p.stockCurrent * p.unitPrice).toLocaleString('es-PE', { minimumFractionDigits: 2 })}</td>
-            </tr>
-        `).join("");
+        if (rankingEl) {
+            const sortedCats = Object.values(byCat).sort((a, b) => b.value - a.value);
+            const maxVal = sortedCats.length > 0 ? Math.max(1, sortedCats[0].value) : 1;
+
+            rankingEl.innerHTML = sortedCats.map((cat, idx) => {
+                const pct = Math.round((cat.value / maxVal) * 100);
+                const share = totalVal > 0 ? ((cat.value / totalVal) * 100).toFixed(1) : "0.0";
+                return `
+                    <div class="ranking-item">
+                        <span class="ranking-num">${idx + 1}</span>
+                        <div class="ranking-body">
+                            <div class="ranking-top">
+                                <span class="ranking-name">${cat.name}</span>
+                                <span class="ranking-val">S/. ${Math.round(cat.value).toLocaleString("es-PE")}</span>
+                            </div>
+                            <div class="ranking-meta">${cat.skus} SKUs &bull; ${share}% del total</div>
+                            <div class="ranking-bar-track">
+                                <div class="ranking-bar-fill" style="width: ${pct}%;"></div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        if (reportTable) {
+            reportTable.innerHTML = products.map(p => `
+                <tr>
+                    <td><strong class="sku-code-pill">${p.sku}</strong></td>
+                    <td>${p.name}</td>
+                    <td>${p.category}</td>
+                    <td>${p.stockCurrent} uds</td>
+                    <td>${p.unitWeightKg} kg</td>
+                    <td style="font-family: var(--font-mono);">S/. ${p.unitPrice.toLocaleString("es-PE", { minimumFractionDigits: 2 })}</td>
+                    <td style="font-weight: 800; color: var(--brand-primary); font-family: var(--font-mono);">S/. ${(p.stockCurrent * p.unitPrice).toLocaleString("es-PE", { minimumFractionDigits: 2 })}</td>
+                </tr>
+            `).join("");
+        }
+
+        if (window.statsManager) {
+            window.statsManager.renderReportsChart();
+        }
     }
 
     saveUsersToStorage() {
@@ -741,6 +1241,7 @@ class CrollApp {
     renderUsersTable() {
         const tbody = document.getElementById("users-table-body");
         if (!tbody) return;
+        const I = window.CrollIcons || {};
 
         tbody.innerHTML = this.usersList.map(u => `
             <tr>
@@ -749,20 +1250,21 @@ class CrollApp {
                 <td><strong>${u.name}</strong></td>
                 <td><span class="badge-status badge-in-stock" style="font-weight: 800;">${u.role}</span></td>
                 <td>
-                    <span class="badge-status ${u.status === 'ACTIVO' ? 'badge-in-stock' : 'badge-out-stock'}">
-                        ${u.status === 'ACTIVO' ? '🟢 ACTIVO' : '🔴 INACTIVO'}
+                    <span class="badge-status ${u.status === 'ACTIVO' ? 'badge-in-stock' : 'badge-out-of-stock'}">
+                        ${u.status === "ACTIVO" ? (I.checkCircle ? I.checkCircle("", 12) : "") : (I.xCircle ? I.xCircle("", 12) : "")}
+                        <span>${u.status}</span>
                     </span>
                 </td>
                 <td style="text-align: right;">
                     <div style="display: flex; gap: 0.35rem; justify-content: flex-end;">
-                        <button class="btn-primary-action btn-animated" style="padding: 0.35rem 0.65rem; font-size: 0.75rem;" onclick="window.app.openEditUserModal(${u.id})" title="Editar Usuario">
-                            ✏️ Editar
+                        <button type="button" class="btn-soft-pill" onclick="window.app.openEditUserModal(${u.id})" title="Editar Usuario">
+                            ${I.edit ? I.edit("", 13) : ""} <span>Editar</span>
                         </button>
-                        ${u.username !== 'admin' ? `
-                            <button class="btn-logout btn-animated" style="padding: 0.35rem 0.65rem; font-size: 0.75rem; color: #ef4444; border-color: rgba(239, 68, 68, 0.3);" onclick="window.app.deleteUser(${u.id})" title="Eliminar Usuario">
-                                🗑️
+                        ${u.username !== "admin" ? `
+                            <button type="button" class="btn-icon-sq btn-icon-danger" onclick="window.app.deleteUser(${u.id})" title="Eliminar Usuario">
+                                ${I.trash ? I.trash("", 14) : ""}
                             </button>
-                        ` : ''}
+                        ` : ""}
                     </div>
                 </td>
             </tr>
@@ -818,20 +1320,19 @@ class CrollApp {
                 u.role = role;
                 u.status = status;
                 if (password) u.password = password;
-                this.showToast(`✅ Usuario '${username}' actualizado correctamente.`);
+                this.showToast(`Usuario '${username}' actualizado correctamente.`, "success");
             }
         } else {
             const maxId = this.usersList.reduce((m, x) => Math.max(m, x.id || 0), 0);
-            const newUser = {
+            this.usersList.push({
                 id: maxId + 1,
                 username,
                 name,
                 role,
                 status,
                 password: password || "123456"
-            };
-            this.usersList.push(newUser);
-            this.showToast(`✅ Usuario '${username}' registrado con éxito.`);
+            });
+            this.showToast(`Usuario '${username}' registrado con éxito.`, "success");
         }
 
         this.saveUsersToStorage();
@@ -852,60 +1353,45 @@ class CrollApp {
             this.usersList = this.usersList.filter(x => x.id !== userId);
             this.saveUsersToStorage();
             this.renderUsersTable();
-            this.showToast(`🗑️ Usuario '${u.username}' eliminado.`);
+            this.showToast(`Usuario '${u.username}' eliminado.`, "info");
         }
     }
 
     executeStockOperation(type) {
         const barcode = document.getElementById("scan-target-barcode").value;
-        const qty = parseInt(document.getElementById("scan-qty-input").value) || 1;
-        const guide = document.getElementById("scan-guide-input").value || "OP-CROLL";
+        const qty = parseInt(document.getElementById("scan-qty-input").value, 10) || 1;
+        const guide = (document.getElementById("scan-guide-input").value || "").trim() || ("OP-" + Date.now().toString().slice(-4));
         const prod = window.inventoryManager.getByBarcodeOrSku(barcode);
 
         if (!prod) return;
 
-        if (type === "OUTBOUND" && prod.stockCurrent < qty) {
-            this.showToast(`Stock insuficiente. Disponible: ${prod.stockCurrent}, Solicitado: ${qty}`, "error");
-            window.scanner.playBeep(false);
-            return;
-        }
-
-        const delta = type === "INBOUND" ? qty : -qty;
-        const result = window.inventoryManager.updateStock(barcode, delta);
-
-        if (result) {
-            window.scanner.playBeep(true);
-
-            this.movements.unshift({
-                type: type,
-                sku: prod.sku,
-                productName: prod.name,
+        try {
+            window.kardexManager.registerMovement({
+                productId: prod.id,
+                type,
+                operationType: type === "INBOUND" ? "COMPRA_RECEPCION" : "DESPACHO_OPERACION",
+                documentType: type === "INBOUND" ? "GUIA_REMISIÓN" : "VALE_SALIDA",
+                documentNumber: guide,
                 quantity: qty,
-                unitWeight: prod.unitWeightKg,
-                totalWeight: prod.unitWeightKg * qty,
-                guide: guide,
-                operator: "Administrador Croll",
-                time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                unitCost: prod.unitPrice,
+                operator: this.currentUser?.name || "Administrador Croll",
+                originDestination: prod.locationCode || "Almacén Central",
+                notes: "Operación rápida desde escáner / catálogo"
             });
 
-            if (result.resultingStock === 0) {
-                window.alertManager.addAlert({
-                    sku: prod.sku,
-                    productName: prod.name,
-                    type: "STOCK_OUT",
-                    severity: "CRITICAL",
-                    title: `¡STOCK AGOTADO! (${prod.name})`,
-                    message: `El producto quedó en 0 unidades tras despacho.`
-                });
-            }
+            if (window.scanner) window.scanner.playBeep(true);
 
             this.closeModal("scan-action-modal");
             this.renderProductsTable();
             this.renderKardexTable();
             this.updateSummaryData();
+            if (window.warehouseMap) window.warehouseMap.render();
 
             const opName = type === "INBOUND" ? "Entrada (Stock-In)" : "Salida (Despacho)";
-            this.showToast(`${opName} de ${qty} uds registrada.`);
+            this.showToast(`${opName} de ${qty} uds registrada en Kardex.`, "success");
+        } catch (err) {
+            if (window.scanner) window.scanner.playBeep(false);
+            this.showToast(err.message || "Error al ejecutar operación de stock.", "error");
         }
     }
 
@@ -946,7 +1432,7 @@ class CrollApp {
         if (modal) {
             const titleEl = document.getElementById("product-modal-title");
             if (titleEl) titleEl.textContent = "Registrar Nuevo Producto";
-            
+
             const submitBtn = document.querySelector("#add-product-modal button[type='submit']");
             if (submitBtn) submitBtn.textContent = "Guardar Producto";
 
@@ -1005,7 +1491,8 @@ class CrollApp {
         const level = document.getElementById("new-prod-level")?.value || "NIV-1";
         const previewEl = document.getElementById("new-prod-loc-preview");
         if (previewEl) {
-            previewEl.textContent = `📍 ${section} • ${rack} • ${level}`;
+            const pin = window.CrollIcons ? window.CrollIcons.mapPin("", 12) : "";
+            previewEl.innerHTML = `${pin} <span>${section} &bull; ${rack} &bull; ${level}</span>`;
         }
     }
 
@@ -1016,31 +1503,55 @@ class CrollApp {
             return;
         }
 
+        const sku = document.getElementById("new-prod-sku").value.trim().toUpperCase();
+        const barcode = document.getElementById("new-prod-barcode").value.trim();
+        const name = document.getElementById("new-prod-name").value.trim();
+        const weight = parseFloat(document.getElementById("new-prod-weight").value);
+        const price = parseFloat(document.getElementById("new-prod-price").value);
+
+        if (!sku || !barcode || !name) {
+            this.showToast("Complete SKU, código de barras y nombre del producto.", "error");
+            return;
+        }
+        if (Number.isNaN(weight) || weight < 0 || Number.isNaN(price) || price < 0) {
+            this.showToast("Peso y precio deben ser valores numéricos válidos.", "error");
+            return;
+        }
+
+        const duplicate = window.inventoryManager.getAll().find(p =>
+            p.id !== this.editingProductId &&
+            (p.sku.toUpperCase() === sku || p.barcode === barcode)
+        );
+        if (duplicate) {
+            this.showToast(`Ya existe un producto con ese SKU o código de barras (${duplicate.sku}).`, "error");
+            return;
+        }
+
         const section = document.getElementById("new-prod-section")?.value || "SEC-A";
         const rack = document.getElementById("new-prod-rack")?.value || "EST-01";
         const shelfLevel = document.getElementById("new-prod-level")?.value || "NIV-1";
 
         const prodData = {
-            sku: document.getElementById("new-prod-sku").value,
-            barcode: document.getElementById("new-prod-barcode").value,
-            name: document.getElementById("new-prod-name").value,
+            sku,
+            barcode,
+            name,
             category: document.getElementById("new-prod-category").value,
-            section: section,
-            rack: rack,
-            shelfLevel: shelfLevel,
-            unitWeightKg: document.getElementById("new-prod-weight").value,
-            unitPrice: document.getElementById("new-prod-price").value,
+            section,
+            rack,
+            shelfLevel,
+            unitWeightKg: weight,
+            unitPrice: price,
             stockCurrent: document.getElementById("new-prod-stock").value,
             stockMin: document.getElementById("new-prod-min").value,
-            imageUrl: document.getElementById("new-prod-image").value
+            imageUrl: document.getElementById("new-prod-image").value.trim()
         };
 
         if (this.editingProductId) {
             const updated = window.inventoryManager.updateProduct(this.editingProductId, prodData);
-            this.showToast(`✅ Producto '${updated.name}' actualizado.`);
+            this.showToast(`Producto '${updated.name}' actualizado.`, "success");
         } else {
             const newProd = window.inventoryManager.addProduct(prodData);
-            this.showToast(`✅ Producto agregado con ubicación: ${newProd.locationCode}`);
+            this.showToast(`Producto agregado en ${newProd.locationCode}.`, "success");
         }
 
         this.closeModal("add-product-modal");
@@ -1055,13 +1566,13 @@ class CrollApp {
         const prod = window.inventoryManager.getById(productId);
         if (!prod) return;
 
-        if (confirm(`¿Está seguro de eliminar el producto '${prod.name}' (${prod.sku}) del catálogo de inventario?`)) {
+        if (confirm(`¿Está seguro de eliminar el producto '${prod.name}' (${prod.sku}) del catálogo?`)) {
             window.inventoryManager.deleteProduct(productId);
             this.renderProductsTable();
             this.renderKardexTable();
             this.updateSummaryData();
             if (window.warehouseMap) window.warehouseMap.render();
-            this.showToast(`🗑️ Producto '${prod.name}' eliminado.`);
+            this.showToast(`Producto '${prod.name}' eliminado.`, "info");
         }
     }
 
@@ -1069,16 +1580,22 @@ class CrollApp {
         const container = document.getElementById("toast-container");
         if (!container) return;
 
+        const I = window.CrollIcons || {};
+        let iconSvg = I.info ? I.info("", 16) : "";
+        if (type === "error") iconSvg = I.xCircle ? I.xCircle("", 16) : "";
+        else if (type === "success") iconSvg = I.checkCircle ? I.checkCircle("", 16) : "";
+
         const toast = document.createElement("div");
-        toast.className = "toast-item";
-        if (type === "error") toast.style.borderLeftColor = "#ef4444";
-        toast.textContent = message;
+        toast.className = `toast-item toast-${type}`;
+        toast.innerHTML = `<span style="display:inline-flex;flex-shrink:0;">${iconSvg}</span><span></span>`;
+        toast.querySelector("span:last-child").textContent = message;
         container.appendChild(toast);
 
         setTimeout(() => {
-            toast.style.opacity = '0';
+            toast.style.opacity = "0";
+            toast.style.transition = "opacity 0.25s ease";
             setTimeout(() => toast.remove(), 250);
-        }, 3000);
+        }, 3200);
     }
 }
 
@@ -1086,4 +1603,3 @@ document.addEventListener("DOMContentLoaded", () => {
     window.app = new CrollApp();
     window.app.init();
 });
-
