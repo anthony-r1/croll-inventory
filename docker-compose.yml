@@ -6,9 +6,9 @@ services:
     container_name: croll_postgres_db
     restart: always
     environment:
-      POSTGRES_DB: croll_inventory_db
-      POSTGRES_USER: croll_admin
-      POSTGRES_PASSWORD: CrollSecure2026!
+      POSTGRES_DB: ${POSTGRES_DB:-croll_inventory_db}
+      POSTGRES_USER: ${POSTGRES_USER:-croll_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-CrollSecure2026!}
     ports:
       - "5432:5432"
     volumes:
@@ -31,9 +31,9 @@ services:
       postgres:
         condition: service_healthy
     environment:
-      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/croll_inventory_db
-      SPRING_DATASOURCE_USERNAME: croll_admin
-      SPRING_DATASOURCE_PASSWORD: CrollSecure2026!
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-croll_inventory_db}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-croll_admin}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-CrollSecure2026!}
       SPRING_JPA_HIBERNATE_DDL_AUTO: update
     ports:
       - "8080:8080"

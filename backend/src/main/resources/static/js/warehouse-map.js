@@ -215,18 +215,20 @@ class WarehouseMapManager {
                                         </div>
                                     </div>
 
-                                    ${productsInLevel.map(p => `
+                                    ${productsInLevel.map(p => {
+                                        const esc = window.escapeHtml || (s => String(s ?? ""));
+                                        return `
                                         <div class="slot-product-pill ${p.stockCurrent <= p.stockMin ? 'slot-product-critical' : ''}">
                                             <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;">
-                                                <span class="slot-prod-name" title="${p.name}">${p.name}</span>
+                                                <span class="slot-prod-name" title="${esc(p.name)}">${esc(p.name)}</span>
                                                 <span class="slot-prod-qty ${p.stockCurrent <= p.stockMin ? 'qty-low' : ''}">${p.stockCurrent} uds</span>
                                             </div>
                                             <div style="display: flex; align-items: center; justify-content: space-between; font-size: 0.7rem; color: var(--text-muted); margin-top: 0.15rem;">
-                                                <span>${p.sku}</span>
+                                                <span>${esc(p.sku)}</span>
                                                 <span>S/. ${(p.unitPrice || 0).toFixed(2)}</span>
                                             </div>
                                         </div>
-                                    `).join("")}
+                                    `; }).join("")}
                                 </div>
                             `;
                         }).join("")}
@@ -259,13 +261,15 @@ class WarehouseMapManager {
                     </div>
                 `;
             } else {
+                const esc = window.escapeHtml || (s => String(s ?? ""));
+                const safeImg = window.sanitizeImageUrl || (u => u);
                 listEl.innerHTML = itemsInSlot.map(p => `
                     <div style="display: flex; gap: 1rem; align-items: center; padding: 0.85rem; background: var(--bg-surface-hover); border: 1px solid var(--border-subtle); border-radius: 12px; margin-bottom: 0.75rem;">
-                        <img src="${p.imageUrl}" alt="${p.name}" style="width: 52px; height: 52px; border-radius: 8px; object-fit: cover; border: 1px solid var(--border-subtle);">
+                        <img src="${safeImg(p.imageUrl)}" alt="${esc(p.name)}" style="width: 52px; height: 52px; border-radius: 8px; object-fit: cover; border: 1px solid var(--border-subtle);">
                         <div style="flex: 1;">
-                            <h4 style="font-size: 0.9rem; font-weight: 800; color: var(--text-main); margin: 0;">${p.name}</h4>
+                            <h4 style="font-size: 0.9rem; font-weight: 800; color: var(--text-main); margin: 0;">${esc(p.name)}</h4>
                             <div style="font-size: 0.775rem; color: var(--text-muted); margin-top: 0.2rem;">
-                                SKU: <strong style="color: var(--text-main);">${p.sku}</strong> | Código: <strong>${p.barcode}</strong>
+                                SKU: <strong style="color: var(--text-main);">${esc(p.sku)}</strong> | Código: <strong>${esc(p.barcode)}</strong>
                             </div>
                             <div style="font-size: 0.775rem; color: var(--text-muted); margin-top: 0.15rem;">
                                 Peso: <strong>${p.unitWeightKg} kg</strong> | Precio: <strong style="color: #0077b6;">S/. ${p.unitPrice.toFixed(2)}</strong>
@@ -275,7 +279,7 @@ class WarehouseMapManager {
                             <div style="font-size: 1.15rem; font-weight: 900; font-family: var(--font-mono); color: ${p.stockCurrent <= p.stockMin ? '#ef4444' : '#10b981'};">
                                 ${p.stockCurrent} uds
                             </div>
-                            <button class="btn-soft-pill btn-animated" style="margin-top: 0.35rem;" onclick="window.labelsManager.openPrintModal('${p.id}')">
+                            <button class="btn-soft-pill btn-animated" style="margin-top: 0.35rem;" onclick="window.labelsManager.openPrintModal('${esc(p.id)}')">
                                 ${window.CrollIcons ? window.CrollIcons.tag("", 14) : ""} <span>Etiqueta</span>
                             </button>
                         </div>

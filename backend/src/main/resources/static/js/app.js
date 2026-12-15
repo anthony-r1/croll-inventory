@@ -1,27 +1,65 @@
 /**
- * INVENTARIOS CROLL - CONTROLADOR PRINCIPAL & ENRUTADOR MODULAR
- * Arquitectura moderna estilo video con transición circular de tema y 100% iconos SVG JS.
+ * INVENTARIOS CROLL S.A. - CONTROLADOR PRINCIPAL & ENRUTADOR MODULAR (v1.2.0)
+ * Seguridad OWASP: Autenticación server-side (PBKDF2 + HMAC-JWT), RBAC estricto y anti-XSS.
  */
+
+window.escapeHtml = function escapeHtml(str) {
+    if (str === null || str === undefined) return "";
+    return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+};
+
+window.sanitizeImageUrl = function sanitizeImageUrl(url) {
+    const fallback = "https://images.unsplash.com/photo-1558494949-ef010cbdcc31?w=500&auto=format&fit=crop&q=80";
+    if (!url || typeof url !== "string") return fallback;
+    const clean = url.trim();
+    if (/^https:\/\/[^\s<>"']+$/i.test(clean) && !/\.php(\?|$)/i.test(clean)) return clean;
+    if (/^assets\/[A-Za-z0-9_.\-/]+\.(jpg|jpeg|png|webp|svg)$/i.test(clean) && !clean.includes("..")) return clean;
+    return fallback;
+};
+
+window.crollFetch = async function crollFetch(url, options = {}) {
+    const token = sessionStorage.getItem("croll_session_token");
+    const headers = Object.assign({}, options.headers || {});
+    if (token) headers["Authorization"] = `Bearer ${token}`;
+    if (options.body && !headers["Content-Type"]) {
+        headers["Content-Type"] = "application/json";
+    }
+    const resp = await fetch(url, Object.assign({}, options, { headers }));
+    if (resp.status === 401 && window.app && window.app.isAuthenticated) {
+        window.app.handleLogout("Sesión expirada por seguridad. Inicie sesión nuevamente.");
+    }
+    return resp;
+};
 
 class CrollApp {
     constructor() {
-        const savedUsers = localStorage.getItem("croll_users_list");
-        this.usersList = savedUsers ? JSON.parse(savedUsers) : [
-            { id: 1, username: "admin", name: "Administrador Principal", role: "ADMIN TOTAL", status: "ACTIVO", password: "admin123" },
-            { id: 2, username: "jefe_almacen", name: "Jefe de Almacén", role: "GESTOR ALMACÉN", status: "ACTIVO", password: "123" },
-            { id: 3, username: "operador_scan", name: "Operador de Escáner", role: "OPERADOR", status: "ACTIVO", password: "123" }
-        ];
+        // Purgar claves heredadas inseguras de localStorage (cero credenciales en cliente)
+        try {
+            localStorage.removeItem("croll_users_list");
+            localStorage.removeItem("croll_auth_user_obj");
+            localStorage.removeItem("croll_auth_user");
+        } catch (e) {}
 
-        const savedAuth = localStorage.getItem("croll_auth_user_obj");
+        this.usersList = [];
+        this.authToken = sessionStorage.getItem("croll_session_token") || null;
         this.currentUser = null;
-        if (savedAuth) {
+        const savedSessionUser = sessionStorage.getItem("croll_session_user");
+        if (savedSessionUser && this.authToken) {
             try {
-                this.currentUser = JSON.parse(savedAuth);
+                const parsed = JSON.parse(savedSessionUser);
+                if (parsed && parsed.username && parsed.role) {
+                    this.currentUser = parsed;
+                }
             } catch (e) {
                 this.currentUser = null;
             }
         }
-        this.isAuthenticated = Boolean(this.currentUser && this.currentUser.username);
+        this.isAuthenticated = Boolean(this.currentUser && this.authToken);
 
         this.currentTheme = localStorage.getItem("croll_theme") || "light";
         this.currentView = "summary";
@@ -159,46 +197,100 @@ class CrollApp {
         }
     }
 
-    handleLogin() {
-        const uInput = document.getElementById("login-username");
-        const pInput = document.getElementById("login-password");
-        const u = (uInput?.value || "").trim();
-        const p = (pInput?.value || "").trim();
+    isAdmin() {
+        return Boolean(this.currentUser && this.currentUser.role === "ADMIN TOTAL");
+    }
 
-        const matched = this.usersList.find(user =>
-            user.username === u &&
-            user.password === p &&
-            user.status === "ACTIVO"
-        );
+    canManageCatalog() {
+        return Boolean(this.currentUser && ["ADMIN TOTAL", "GESTOR ALMACÉN"].includes(this.currentUser.role));
+    }
 
-        if (matched) {
-            this.currentUser = {
-                id: matched.id,
-                username: matched.username,
-                name: matched.name,
-                role: matched.role
-            };
-            this.isAuthenticated = true;
-            localStorage.setItem("croll_auth_user_obj", JSON.stringify(this.currentUser));
-            localStorage.setItem("croll_auth_user", matched.username);
-            if (uInput) uInput.value = "";
-            if (pInput) pInput.value = "";
-            this.showDashboard();
-            this.showToast(`Bienvenido, ${matched.name}`, "success");
-        } else {
-            this.showToast("Usuario o contraseña incorrectos.", "error");
-            if (window.scanner) window.scanner.playBeep(false);
+    canMoveStock() {
+        return Boolean(this.currentUser && ["ADMIN TOTAL", "GESTOR ALMACÉN", "OPERADOR"].includes(this.currentUser.role));
+    }
+
+    applyRolePermissions() {
+        const usersNavBtn = document.querySelector(".sidebar-item[data-nav='users']");
+        if (usersNavBtn) {
+            usersNavBtn.style.display = this.isAdmin() ? "flex" : "none";
+        }
+        const topNewBtn = document.getElementById("topbar-new-btn");
+        if (topNewBtn) {
+            topNewBtn.style.display = this.canMoveStock() ? "inline-flex" : "none";
+        }
+        const greetEl = document.getElementById("topbar-user-greeting");
+        if (greetEl && this.currentUser?.role) {
+            greetEl.textContent = this.currentUser.role;
         }
     }
 
-    handleLogout() {
+    async handleLogin() {
+        const uInput = document.getElementById("login-username");
+        const pInput = document.getElementById("login-password");
+        const u = (uInput?.value || "").trim();
+        const p = (pInput?.value || "");
+
+        if (!u || !p) {
+            this.showToast("Ingrese su usuario y contraseña.", "error");
+            return;
+        }
+
+        const submitBtn = document.querySelector("#login-form button[type='submit']");
+        if (submitBtn) submitBtn.disabled = true;
+
+        try {
+            const resp = await fetch("/api/v1/auth/login", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ username: u, password: p })
+            });
+            const data = await resp.json().catch(() => ({}));
+
+            if (resp.ok && data.success && data.token && data.user) {
+                this.authToken = data.token;
+                this.currentUser = {
+                    id: data.user.id,
+                    username: data.user.username,
+                    name: data.user.name,
+                    role: data.user.role
+                };
+                this.isAuthenticated = true;
+                sessionStorage.setItem("croll_session_token", this.authToken);
+                sessionStorage.setItem("croll_session_user", JSON.stringify(this.currentUser));
+                if (uInput) uInput.value = "";
+                if (pInput) pInput.value = "";
+                this.showDashboard();
+                this.showToast(`Bienvenido, ${this.currentUser.name} (${this.currentUser.role})`, "success");
+            } else {
+                const msg = data.error || (resp.status === 429
+                    ? "Demasiados intentos fallidos. Acceso bloqueado temporalmente."
+                    : "Usuario o contraseña incorrectos.");
+                this.showToast(msg, "error");
+                if (window.scanner) window.scanner.playBeep(false);
+            }
+        } catch (err) {
+            this.showToast("No se pudo conectar con el servidor de autenticación.", "error");
+            if (window.scanner) window.scanner.playBeep(false);
+        } finally {
+            if (submitBtn) submitBtn.disabled = false;
+        }
+    }
+
+    handleLogout(customMsg = "Sesión finalizada correctamente.") {
         if (window.scanner) window.scanner.stopCamera(true);
         document.querySelectorAll(".modal-overlay.active").forEach(m => m.classList.remove("active"));
 
         this.isAuthenticated = false;
         this.currentUser = null;
-        localStorage.removeItem("croll_auth_user");
-        localStorage.removeItem("croll_auth_user_obj");
+        this.authToken = null;
+        this.usersList = [];
+        sessionStorage.removeItem("croll_session_token");
+        sessionStorage.removeItem("croll_session_user");
+        try {
+            localStorage.removeItem("croll_users_list");
+            localStorage.removeItem("croll_auth_user");
+            localStorage.removeItem("croll_auth_user_obj");
+        } catch (e) {}
 
         const uInput = document.getElementById("login-username");
         const pInput = document.getElementById("login-password");
@@ -213,7 +305,7 @@ class CrollApp {
         }
 
         this.showLogin();
-        this.showToast("Sesión finalizada correctamente.", "info");
+        this.showToast(customMsg, "info");
     }
 
     showLogin() {
@@ -229,6 +321,7 @@ class CrollApp {
         if (loginEl) loginEl.style.display = "none";
         if (dashEl) dashEl.style.display = "flex";
         this.updateUserProfileUI();
+        this.applyRolePermissions();
         this.navigate("summary");
     }
 
@@ -328,9 +421,11 @@ class CrollApp {
         } else if (["reports", "users"].includes(viewName)) {
             tabs = [
                 { id: "reports", label: "Reportes" },
-                { id: "kardex", label: "Kardex" },
-                { id: "users", label: "Usuarios" }
+                { id: "kardex", label: "Kardex" }
             ];
+            if (this.isAdmin()) {
+                tabs.push({ id: "users", label: "Usuarios" });
+            }
         }
 
         container.innerHTML = tabs.map(t => `
@@ -375,6 +470,14 @@ class CrollApp {
     }
 
     navigate(viewName, param = null) {
+        if (!this.isAuthenticated) {
+            this.showLogin();
+            return;
+        }
+        if (viewName === "users" && !this.isAdmin()) {
+            this.showToast("Acceso restringido: requiere rol ADMIN TOTAL (RBAC).", "error");
+            viewName = "summary";
+        }
         if (viewName !== "scanner" && window.scanner && window.scanner.isCameraActive) {
             window.scanner.stopCamera(true);
         }
@@ -603,7 +706,7 @@ class CrollApp {
         const thumbsEl = document.getElementById("dash-low-thumbs");
         if (thumbsEl) {
             thumbsEl.innerHTML = lowItems.slice(0, 3).map(p =>
-                `<img src="${p.imageUrl}" alt="${p.sku}" title="${p.name}" onerror="this.src='https://images.unsplash.com/photo-1558494949-ef010cbdcc31?w=100&auto=format&fit=crop&q=80'">`
+                `<img src="${window.sanitizeImageUrl(p.imageUrl)}" alt="${window.escapeHtml(p.sku)}" title="${window.escapeHtml(p.name)}" onerror="this.src='https://images.unsplash.com/photo-1558494949-ef010cbdcc31?w=100&auto=format&fit=crop&q=80'">`
             ).join("");
         }
 
@@ -617,8 +720,8 @@ class CrollApp {
                 alertListEl.innerHTML = alerts.slice(0, 2).map(a => `
                     <div class="mini-alert-row ${a.severity === 'CRITICAL' ? 'is-critical' : ''}">
                         <div style="min-width: 0;">
-                            <div style="font-size: 0.78rem; font-weight: 800; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${a.title}</div>
-                            <div style="font-size: 0.7rem; color: var(--text-muted);">${a.sku} &bull; ${a.timestamp}</div>
+                            <div style="font-size: 0.78rem; font-weight: 800; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${window.escapeHtml(a.title)}</div>
+                            <div style="font-size: 0.7rem; color: var(--text-muted);">${window.escapeHtml(a.sku)} &bull; ${window.escapeHtml(a.timestamp)}</div>
                         </div>
                         <button type="button" class="btn-soft-pill" onclick="window.app.navigate('alerts')">Ver</button>
                     </div>
@@ -721,22 +824,22 @@ class CrollApp {
                     return `
                         <article class="catalog-product-card">
                             <div class="product-card-media">
-                                <img src="${p.imageUrl}" alt="${p.name}" onerror="this.src='https://images.unsplash.com/photo-1558494949-ef010cbdcc31?w=500&auto=format&fit=crop&q=80'">
+                                <img src="${window.sanitizeImageUrl(p.imageUrl)}" alt="${window.escapeHtml(p.name)}" onerror="this.src='https://images.unsplash.com/photo-1558494949-ef010cbdcc31?w=500&auto=format&fit=crop&q=80'">
                                 <span class="media-status-pill ${pillClass}">${pillIcon} <span>${pillText}</span></span>
                             </div>
                             <div class="product-card-body">
                                 <div class="product-card-title-row">
-                                    <h3 class="product-card-name" title="${p.name}">${p.name}</h3>
-                                    <span class="product-cat-tag">${shortCat}</span>
+                                    <h3 class="product-card-name" title="${window.escapeHtml(p.name)}">${window.escapeHtml(p.name)}</h3>
+                                    <span class="product-cat-tag">${window.escapeHtml(shortCat)}</span>
                                 </div>
-                                <div class="product-card-sku">${p.sku} &bull; ${p.brand || "Croll Tech"}</div>
+                                <div class="product-card-sku">${window.escapeHtml(p.sku)} &bull; ${window.escapeHtml(p.brand || "Croll Tech")}</div>
                                 <div class="product-card-price-row">
                                     <span class="product-card-price">S/. ${p.unitPrice.toLocaleString("es-PE", { minimumFractionDigits: 2 })}</span>
                                     <span class="product-card-weight">${p.unitWeightKg} kg</span>
                                 </div>
                                 <div class="product-stock-meter">
                                     <div class="stock-meter-row">
-                                        <span>${p.section || "SEC-A"}</span>
+                                        <span>${window.escapeHtml(p.section || "SEC-A")}</span>
                                         <div class="stock-meter-track">
                                             <div class="stock-meter-fill ${meterClass}" style="width: ${pct}%;"></div>
                                         </div>
@@ -744,20 +847,22 @@ class CrollApp {
                                     </div>
                                     <div class="product-card-actions">
                                         <div class="product-card-actions-left">
-                                            <button type="button" class="btn-icon-sq" onclick="window.labelsManager.openPrintModal('${p.id}')" title="Imprimir etiqueta">
+                                            <button type="button" class="btn-icon-sq" onclick="window.labelsManager.openPrintModal('${window.escapeHtml(p.id)}')" title="Imprimir etiqueta">
                                                 ${I.tag ? I.tag("", 14) : ""}
                                             </button>
-                                            <button type="button" class="btn-icon-sq" onclick="window.app.openEditProductModal('${p.id}')" title="Editar producto">
+                                            ${this.canManageCatalog() ? `
+                                            <button type="button" class="btn-icon-sq" onclick="window.app.openEditProductModal('${window.escapeHtml(p.id)}')" title="Editar producto">
                                                 ${I.edit ? I.edit("", 14) : ""}
                                             </button>
-                                            <button type="button" class="btn-icon-sq btn-icon-danger" onclick="window.app.deleteProduct('${p.id}')" title="Eliminar producto">
+                                            <button type="button" class="btn-icon-sq btn-icon-danger" onclick="window.app.deleteProduct('${window.escapeHtml(p.id)}')" title="Eliminar producto">
                                                 ${I.trash ? I.trash("", 14) : ""}
-                                            </button>
+                                            </button>` : ""}
                                         </div>
-                                        <button type="button" class="btn-soft-pill" onclick="window.scanner.openScanResultModal(window.inventoryManager.getById('${p.id}'))">
+                                        ${this.canMoveStock() ? `
+                                        <button type="button" class="btn-soft-pill" onclick="window.scanner.openScanResultModal(window.inventoryManager.getById('${window.escapeHtml(p.id)}'))">
                                             ${I.arrowsSwitch ? I.arrowsSwitch("", 13) : ""}
                                             <span>Operar</span>
-                                        </button>
+                                        </button>` : ""}
                                     </div>
                                 </div>
                             </div>
@@ -796,16 +901,16 @@ class CrollApp {
                 <tr>
                     <td>
                         <div class="product-row-info">
-                            <img src="${p.imageUrl}" alt="${p.name}" class="product-thumb" onerror="this.src='https://images.unsplash.com/photo-1558494949-ef010cbdcc31?w=100&auto=format&fit=crop&q=80'">
+                            <img src="${window.sanitizeImageUrl(p.imageUrl)}" alt="${window.escapeHtml(p.name)}" class="product-thumb" onerror="this.src='https://images.unsplash.com/photo-1558494949-ef010cbdcc31?w=100&auto=format&fit=crop&q=80'">
                             <div>
-                                <div style="font-weight: 800; color: var(--text-main); font-size: 0.88rem;">${p.name}</div>
-                                <div class="sku-code-pill">${p.sku} &bull; Barra: ${p.barcode}</div>
+                                <div style="font-weight: 800; color: var(--text-main); font-size: 0.88rem;">${window.escapeHtml(p.name)}</div>
+                                <div class="sku-code-pill">${window.escapeHtml(p.sku)} &bull; Barra: ${window.escapeHtml(p.barcode)}</div>
                             </div>
                         </div>
                     </td>
-                    <td><strong style="font-size: 0.8rem; color: var(--text-muted);">${p.category}</strong></td>
+                    <td><strong style="font-size: 0.8rem; color: var(--text-muted);">${window.escapeHtml(p.category)}</strong></td>
                     <td>
-                        <span class="location-tag-pill">${I.mapPin ? I.mapPin("", 12) : ""} ${locationCode}</span>
+                        <span class="location-tag-pill">${I.mapPin ? I.mapPin("", 12) : ""} ${window.escapeHtml(locationCode)}</span>
                     </td>
                     <td>
                         <div style="font-weight: 700; color: var(--text-main);">${p.unitWeightKg} kg</div>
@@ -930,16 +1035,16 @@ class CrollApp {
                         <div style="font-family: var(--font-mono); font-size: 0.76rem; font-weight: 700;">${m.date.slice(0, 10)}</div>
                         <div style="color: var(--text-muted); font-size: 0.7rem;">${m.date.slice(11, 19)}</div>
                     </td>
-                    <td><span class="kardex-badge-op ${opBadgeClass}">${opIcon} ${m.operationLabel}</span></td>
+                    <td><span class="kardex-badge-op ${opBadgeClass}">${opIcon} ${window.escapeHtml(m.operationLabel)}</span></td>
                     <td>
-                        <div style="font-family: var(--font-mono); font-weight: 700; font-size: 0.78rem; color: var(--text-main);">${m.documentNumber}</div>
-                        <div style="font-size: 0.7rem; color: var(--text-muted);">${m.documentType}</div>
+                        <div style="font-family: var(--font-mono); font-weight: 700; font-size: 0.78rem; color: var(--text-main);">${window.escapeHtml(m.documentNumber)}</div>
+                        <div style="font-size: 0.7rem; color: var(--text-muted);">${window.escapeHtml(m.documentType)}</div>
                     </td>
                     <td>
-                        <div style="font-weight: 800; font-size: 0.82rem; color: var(--text-main); max-width: 220px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${m.productName}">
-                            ${m.productName}
+                        <div style="font-weight: 800; font-size: 0.82rem; color: var(--text-main); max-width: 220px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${window.escapeHtml(m.productName)}">
+                            ${window.escapeHtml(m.productName)}
                         </div>
-                        <div class="sku-code-pill" style="font-size: 0.68rem;">${m.sku}</div>
+                        <div class="sku-code-pill" style="font-size: 0.68rem;">${window.escapeHtml(m.sku)}</div>
                     </td>
                     <td class="td-in-highlight" style="text-align: center;">${m.inQty > 0 ? m.inQty : "-"}</td>
                     <td style="font-size: 0.77rem;">${fmt(m.inCostUnit)}</td>
@@ -951,8 +1056,8 @@ class CrollApp {
                     <td style="font-size: 0.77rem; font-weight: 600;">S/. ${(m.balanceCostAvg || 0).toLocaleString("es-PE", { minimumFractionDigits: 2 })}</td>
                     <td class="td-bal-highlight">S/. ${(m.balanceTotalValue || 0).toLocaleString("es-PE", { minimumFractionDigits: 2 })}</td>
                     <td>
-                        <div style="font-weight: 600; font-size: 0.78rem;">${m.operator}</div>
-                        <div style="font-size: 0.7rem; color: var(--text-muted);">${m.originDestination || "Almacén"}</div>
+                        <div style="font-weight: 600; font-size: 0.78rem;">${window.escapeHtml(m.operator)}</div>
+                        <div style="font-size: 0.7rem; color: var(--text-muted);">${window.escapeHtml(m.originDestination || "Almacén")}</div>
                     </td>
                 </tr>
             `;
@@ -1129,10 +1234,10 @@ class CrollApp {
                 <div>
                     <h4 style="font-size: 1rem; font-weight: 800; color: var(--text-main); margin-bottom: 0.25rem; display: flex; align-items: center; gap: 0.45rem;">
                         <span style="color: ${a.severity === 'CRITICAL' ? 'var(--brand-rose)' : 'var(--brand-amber)'}; display: inline-flex;">${I.alertTriangle ? I.alertTriangle("", 17) : ""}</span>
-                        <span>${a.title}</span>
+                        <span>${window.escapeHtml(a.title)}</span>
                     </h4>
-                    <p style="font-size: 0.84rem; color: var(--text-muted); margin-bottom: 0.4rem;">${a.message}</p>
-                    <div style="font-size: 0.75rem; color: var(--text-muted);">SKU: <span class="sku-code-pill">${a.sku}</span> &bull; ${a.timestamp}</div>
+                    <p style="font-size: 0.84rem; color: var(--text-muted); margin-bottom: 0.4rem;">${window.escapeHtml(a.message)}</p>
+                    <div style="font-size: 0.75rem; color: var(--text-muted);">SKU: <span class="sku-code-pill">${window.escapeHtml(a.sku)}</span> &bull; ${window.escapeHtml(a.timestamp)}</div>
                 </div>
                 <button type="button" class="btn-emerald-pill btn-animated" onclick="window.app.resolveAlert('${a.id}')">
                     ${I.check ? I.check("", 15) : ""}
@@ -1218,9 +1323,9 @@ class CrollApp {
         if (reportTable) {
             reportTable.innerHTML = products.map(p => `
                 <tr>
-                    <td><strong class="sku-code-pill">${p.sku}</strong></td>
-                    <td>${p.name}</td>
-                    <td>${p.category}</td>
+                    <td><strong class="sku-code-pill">${window.escapeHtml(p.sku)}</strong></td>
+                    <td>${window.escapeHtml(p.name)}</td>
+                    <td>${window.escapeHtml(p.category)}</td>
                     <td>${p.stockCurrent} uds</td>
                     <td>${p.unitWeightKg} kg</td>
                     <td style="font-family: var(--font-mono);">S/. ${p.unitPrice.toLocaleString("es-PE", { minimumFractionDigits: 2 })}</td>
@@ -1234,34 +1339,48 @@ class CrollApp {
         }
     }
 
-    saveUsersToStorage() {
-        localStorage.setItem("croll_users_list", JSON.stringify(this.usersList));
-    }
-
-    renderUsersTable() {
+    async renderUsersTable() {
         const tbody = document.getElementById("users-table-body");
         if (!tbody) return;
+        if (!this.isAdmin()) {
+            tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:2rem;color:var(--brand-rose);font-weight:700;">Acceso restringido únicamente a ADMIN TOTAL (RBAC).</td></tr>`;
+            return;
+        }
         const I = window.CrollIcons || {};
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:1.5rem;color:var(--text-muted);">Verificando directorio seguro desde el servidor...</td></tr>`;
+
+        try {
+            const resp = await window.crollFetch("/api/v1/users");
+            const data = await resp.json().catch(() => ({}));
+            if (!resp.ok || !data.success) {
+                tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:1.5rem;color:var(--brand-rose);">${window.escapeHtml(data.error || "No autorizado")}</td></tr>`;
+                return;
+            }
+            this.usersList = data.users || [];
+        } catch (err) {
+            tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:1.5rem;color:var(--brand-rose);">Error de conexión con la API segura de usuarios.</td></tr>`;
+            return;
+        }
 
         tbody.innerHTML = this.usersList.map(u => `
             <tr>
                 <td><strong>#${u.id}</strong></td>
-                <td><span class="sku-code-pill">${u.username}</span></td>
-                <td><strong>${u.name}</strong></td>
-                <td><span class="badge-status badge-in-stock" style="font-weight: 800;">${u.role}</span></td>
+                <td><span class="sku-code-pill">${window.escapeHtml(u.username)}</span></td>
+                <td><strong>${window.escapeHtml(u.name)}</strong></td>
+                <td><span class="badge-status badge-in-stock" style="font-weight: 800;">${window.escapeHtml(u.role)}</span></td>
                 <td>
                     <span class="badge-status ${u.status === 'ACTIVO' ? 'badge-in-stock' : 'badge-out-of-stock'}">
                         ${u.status === "ACTIVO" ? (I.checkCircle ? I.checkCircle("", 12) : "") : (I.xCircle ? I.xCircle("", 12) : "")}
-                        <span>${u.status}</span>
+                        <span>${window.escapeHtml(u.status)}</span>
                     </span>
                 </td>
                 <td style="text-align: right;">
                     <div style="display: flex; gap: 0.35rem; justify-content: flex-end;">
-                        <button type="button" class="btn-soft-pill" onclick="window.app.openEditUserModal(${u.id})" title="Editar Usuario">
+                        <button type="button" class="btn-soft-pill" onclick="window.app.openEditUserModal(${Number(u.id)})" title="Editar Usuario">
                             ${I.edit ? I.edit("", 13) : ""} <span>Editar</span>
                         </button>
                         ${u.username !== "admin" ? `
-                            <button type="button" class="btn-icon-sq btn-icon-danger" onclick="window.app.deleteUser(${u.id})" title="Eliminar Usuario">
+                            <button type="button" class="btn-icon-sq btn-icon-danger" onclick="window.app.deleteUser(${Number(u.id)})" title="Eliminar Usuario">
                                 ${I.trash ? I.trash("", 14) : ""}
                             </button>
                         ` : ""}
@@ -1272,12 +1391,19 @@ class CrollApp {
     }
 
     openAddUserModal() {
+        if (!this.isAdmin()) {
+            this.showToast("Solo ADMIN TOTAL puede registrar usuarios.", "error");
+            return;
+        }
         this.editingUserId = null;
         document.getElementById("user-modal-title").textContent = "Registrar Nuevo Usuario";
         document.getElementById("btn-save-user-submit").textContent = "Guardar Usuario";
         document.getElementById("user-crud-id").value = "";
         document.getElementById("user-crud-username").value = "";
-        document.getElementById("user-crud-password").value = "";
+        const pwdEl = document.getElementById("user-crud-password");
+        pwdEl.value = "";
+        pwdEl.required = true;
+        pwdEl.placeholder = "Mínimo 8 caracteres";
         document.getElementById("user-crud-name").value = "";
         document.getElementById("user-crud-role").value = "OPERADOR";
         document.getElementById("user-crud-status").value = "ACTIVO";
@@ -1285,6 +1411,10 @@ class CrollApp {
     }
 
     openEditUserModal(userId) {
+        if (!this.isAdmin()) {
+            this.showToast("Solo ADMIN TOTAL puede editar usuarios.", "error");
+            return;
+        }
         const u = this.usersList.find(x => x.id === userId);
         if (!u) return;
 
@@ -1293,14 +1423,21 @@ class CrollApp {
         document.getElementById("btn-save-user-submit").textContent = "Actualizar Usuario";
         document.getElementById("user-crud-id").value = u.id;
         document.getElementById("user-crud-username").value = u.username;
-        document.getElementById("user-crud-password").value = u.password || "";
+        const pwdEl = document.getElementById("user-crud-password");
+        pwdEl.value = "";
+        pwdEl.required = false;
+        pwdEl.placeholder = "Dejar vacío para mantener contraseña actual";
         document.getElementById("user-crud-name").value = u.name;
         document.getElementById("user-crud-role").value = u.role;
         document.getElementById("user-crud-status").value = u.status;
         this.openModal("user-crud-modal");
     }
 
-    saveUser() {
+    async saveUser() {
+        if (!this.isAdmin()) {
+            this.showToast("Acceso denegado (RBAC).", "error");
+            return;
+        }
         const username = document.getElementById("user-crud-username").value.trim();
         const name = document.getElementById("user-crud-name").value.trim();
         const role = document.getElementById("user-crud-role").value;
@@ -1311,36 +1448,36 @@ class CrollApp {
             this.showToast("Complete todos los campos obligatorios.", "error");
             return;
         }
-
-        if (this.editingUserId) {
-            const u = this.usersList.find(x => x.id === this.editingUserId);
-            if (u) {
-                u.username = username;
-                u.name = name;
-                u.role = role;
-                u.status = status;
-                if (password) u.password = password;
-                this.showToast(`Usuario '${username}' actualizado correctamente.`, "success");
-            }
-        } else {
-            const maxId = this.usersList.reduce((m, x) => Math.max(m, x.id || 0), 0);
-            this.usersList.push({
-                id: maxId + 1,
-                username,
-                name,
-                role,
-                status,
-                password: password || "123456"
-            });
-            this.showToast(`Usuario '${username}' registrado con éxito.`, "success");
+        if (!this.editingUserId && password.length < 8) {
+            this.showToast("La contraseña debe tener al menos 8 caracteres.", "error");
+            return;
         }
 
-        this.saveUsersToStorage();
-        this.closeModal("user-crud-modal");
-        this.renderUsersTable();
+        const payload = { username, name, role, status };
+        if (password) payload.password = password;
+
+        try {
+            const url = this.editingUserId ? `/api/v1/users/${this.editingUserId}` : "/api/v1/users";
+            const method = this.editingUserId ? "PUT" : "POST";
+            const resp = await window.crollFetch(url, { method, body: JSON.stringify(payload) });
+            const data = await resp.json().catch(() => ({}));
+            if (!resp.ok || !data.success) {
+                this.showToast(data.error || "No se pudo guardar el usuario.", "error");
+                return;
+            }
+            this.closeModal("user-crud-modal");
+            await this.renderUsersTable();
+            this.showToast(this.editingUserId ? `Usuario '${username}' actualizado.` : `Usuario '${username}' registrado con seguridad PBKDF2.`, "success");
+        } catch (err) {
+            this.showToast("Error de conexión al guardar usuario.", "error");
+        }
     }
 
-    deleteUser(userId) {
+    async deleteUser(userId) {
+        if (!this.isAdmin()) {
+            this.showToast("Acceso denegado (RBAC).", "error");
+            return;
+        }
         const u = this.usersList.find(x => x.id === userId);
         if (!u) return;
 
@@ -1350,10 +1487,18 @@ class CrollApp {
         }
 
         if (confirm(`¿Está seguro de eliminar al usuario '${u.name}' (${u.username})?`)) {
-            this.usersList = this.usersList.filter(x => x.id !== userId);
-            this.saveUsersToStorage();
-            this.renderUsersTable();
-            this.showToast(`Usuario '${u.username}' eliminado.`, "info");
+            try {
+                const resp = await window.crollFetch(`/api/v1/users/${userId}`, { method: "DELETE" });
+                const data = await resp.json().catch(() => ({}));
+                if (!resp.ok || !data.success) {
+                    this.showToast(data.error || "Error al eliminar usuario.", "error");
+                    return;
+                }
+                await this.renderUsersTable();
+                this.showToast(`Usuario '${u.username}' eliminado.`, "info");
+            } catch (err) {
+                this.showToast("Error de conexión al eliminar usuario.", "error");
+            }
         }
     }
 
@@ -1427,6 +1572,10 @@ class CrollApp {
     }
 
     openAddProductModal(suggestedBarcode = "") {
+        if (!this.canManageCatalog()) {
+            this.showToast("Su rol no tiene permiso para crear productos (RBAC).", "error");
+            return;
+        }
         this.editingProductId = null;
         const modal = document.getElementById("add-product-modal");
         if (modal) {
@@ -1454,6 +1603,10 @@ class CrollApp {
     }
 
     openEditProductModal(productId) {
+        if (!this.canManageCatalog()) {
+            this.showToast("Su rol no tiene permiso para editar productos (RBAC).", "error");
+            return;
+        }
         const prod = window.inventoryManager.getById(productId);
         if (!prod) return;
 
@@ -1563,6 +1716,10 @@ class CrollApp {
     }
 
     deleteProduct(productId) {
+        if (!this.canManageCatalog()) {
+            this.showToast("Su rol no tiene permiso para eliminar productos (RBAC).", "error");
+            return;
+        }
         const prod = window.inventoryManager.getById(productId);
         if (!prod) return;
 

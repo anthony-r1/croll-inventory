@@ -704,15 +704,22 @@
                 </div>
 
                 <div class="scanner-container-card">
-                    <div style="margin-bottom: 1rem;">
-                        <h4 style="font-size: 1rem; font-weight: 800; color: var(--text-main);">Lector Industrial &amp; Visión Artificial</h4>
-                        <p id="cam-status-label" style="font-size: 0.825rem; color: var(--text-muted); margin-top: 0.2rem;">Cámara apagada • Presione "Activar visor de cámara" o use el lector láser USB</p>
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1rem;">
+                        <div>
+                            <h4 style="font-size: 1rem; font-weight: 800; color: var(--text-main);">Lector Industrial &amp; Visión Artificial HD</h4>
+                            <p id="cam-status-label" style="font-size: 0.825rem; color: var(--text-muted); margin-top: 0.2rem;">Cámara apagada • Presione "Activar visor de cámara" o use el lector láser USB</p>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+                            <span id="scanner-engine-badge" class="badge-status badge-in-stock" style="font-size: 0.72rem;">Motor Óptico: 1D Code-128 + QR</span>
+                            <select id="scanner-camera-select" class="pill-select-sm" style="display: none;" onchange="window.scanner.switchCamera(this.value)" aria-label="Seleccionar cámara"></select>
+                        </div>
                     </div>
 
                     <div id="scanner-viewfinder" class="scanner-viewfinder-box camera-inactive">
                         <video id="scanner-video" class="scanner-video-feed" autoplay playsinline muted></video>
                         <div class="laser-scanner-line"></div>
                         <div class="scanner-aim-target"></div>
+                        <div class="scanner-aim-caption">Encuadre el Código de Barras (Code-128) o Código QR dentro del marco</div>
                         <div id="scanner-off-overlay" class="scanner-off-overlay">
                             <span data-icon="cameraOff" data-icon-size="32"></span>
                             <span>Cámara apagada &bull; Presione "Activar visor de cámara" o escanee con lector USB</span>

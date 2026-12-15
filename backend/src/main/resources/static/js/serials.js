@@ -14,7 +14,7 @@ class SerialsManager {
                 id: "SN-001",
                 serialNumber: "SN-DELL-PE-889021-US",
                 macAddress: "00:14:22:01:23:45",
-                productId: "1",
+                productId: "d1",
                 sku: "CROLL-SRV-101",
                 productName: "Servidor Rack Dell PowerEdge R750 2U Dual Xeon",
                 status: "EN_STOCK",
@@ -29,7 +29,7 @@ class SerialsManager {
                 id: "SN-002",
                 serialNumber: "SN-DELL-PE-889022-US",
                 macAddress: "00:14:22:01:23:46",
-                productId: "1",
+                productId: "d1",
                 sku: "CROLL-SRV-101",
                 productName: "Servidor Rack Dell PowerEdge R750 2U Dual Xeon",
                 status: "EN_STOCK",
@@ -44,7 +44,7 @@ class SerialsManager {
                 id: "SN-003",
                 serialNumber: "SN-CSCO-CAT-9300-01",
                 macAddress: "F4:0F:1B:4A:88:99",
-                productId: "2",
+                productId: "d2",
                 sku: "CROLL-SRV-102",
                 productName: "Switch Administrable Cisco Catalyst 48P PoE+ 10G",
                 status: "DESPACHADO",
@@ -59,7 +59,7 @@ class SerialsManager {
                 id: "SN-004",
                 serialNumber: "SN-CSCO-CAT-9300-02",
                 macAddress: "F4:0F:1B:4A:88:9A",
-                productId: "2",
+                productId: "d2",
                 sku: "CROLL-SRV-102",
                 productName: "Switch Administrable Cisco Catalyst 48P PoE+ 10G",
                 status: "EN_STOCK",
@@ -74,7 +74,7 @@ class SerialsManager {
                 id: "SN-005",
                 serialNumber: "SN-APPL-MBP-M3M-091",
                 macAddress: "A4:83:E7:22:11:00",
-                productId: "3",
+                productId: "d10",
                 sku: "CROLL-CMP-301",
                 productName: "Laptop Workstation MacBook Pro 16\" M3 Max 64GB",
                 status: "EN_STOCK",
@@ -89,7 +89,7 @@ class SerialsManager {
                 id: "SN-006",
                 serialNumber: "SN-APPL-MBP-M3M-092",
                 macAddress: "A4:83:E7:22:11:01",
-                productId: "3",
+                productId: "d10",
                 sku: "CROLL-CMP-301",
                 productName: "Laptop Workstation MacBook Pro 16\" M3 Max 64GB",
                 status: "DESPACHADO",
@@ -104,7 +104,7 @@ class SerialsManager {
                 id: "SN-007",
                 serialNumber: "SN-NVDA-RTX4090-OC-55",
                 macAddress: "N/A (PCIe HW-ID)",
-                productId: "4",
+                productId: "d11",
                 sku: "CROLL-CMP-302",
                 productName: "GPU NVIDIA GeForce RTX 4090 24GB GDDR6X",
                 status: "EN_STOCK",
@@ -119,7 +119,7 @@ class SerialsManager {
                 id: "SN-008",
                 serialNumber: "SN-APC-SRT10KXLI-01",
                 macAddress: "00:C0:B7:44:99:11",
-                productId: "5",
+                productId: "d19",
                 sku: "CROLL-ACC-501",
                 productName: "UPS Online Trifásico APC Smart-UPS RT 10kVA",
                 status: "EN_STOCK",
@@ -134,7 +134,7 @@ class SerialsManager {
                 id: "SN-009",
                 serialNumber: "SN-FLUK-179-ESD-99",
                 macAddress: "N/A (Instrumento)",
-                productId: "6",
+                productId: "d21",
                 sku: "CROLL-ACC-503",
                 productName: "Multímetro Digital Industrial Fluke 179 True-RMS",
                 status: "EN_GARANTIA",
@@ -226,6 +226,7 @@ class SerialsManager {
             return;
         }
 
+        const esc = window.escapeHtml || (s => String(s ?? ""));
         const I = window.CrollIcons || {};
         tableBody.innerHTML = list.map(item => {
             let statusBadge = "";
@@ -240,31 +241,31 @@ class SerialsManager {
             return `
                 <tr>
                     <td>
-                        <div style="font-family: var(--font-mono); font-weight: 800; color: var(--text-main); font-size: 0.85rem;">${item.serialNumber}</div>
-                        <div style="font-size: 0.725rem; color: var(--text-muted); font-family: var(--font-mono);">MAC: ${item.macAddress}</div>
+                        <div style="font-family: var(--font-mono); font-weight: 800; color: var(--text-main); font-size: 0.85rem;">${esc(item.serialNumber)}</div>
+                        <div style="font-size: 0.725rem; color: var(--text-muted); font-family: var(--font-mono);">MAC: ${esc(item.macAddress)}</div>
                     </td>
                     <td>
-                        <div style="font-weight: 700; color: var(--text-main); font-size: 0.825rem;">${item.productName}</div>
-                        <div style="font-size: 0.725rem; color: var(--text-muted);">${item.sku}</div>
+                        <div style="font-weight: 700; color: var(--text-main); font-size: 0.825rem;">${esc(item.productName)}</div>
+                        <div style="font-size: 0.725rem; color: var(--text-muted);">${esc(item.sku)}</div>
                     </td>
                     <td>
-                        <span class="location-tag-pill" style="font-size: 0.75rem;">${item.locationCode}</span>
+                        <span class="location-tag-pill" style="font-size: 0.75rem;">${esc(item.locationCode)}</span>
                     </td>
                     <td>${statusBadge}</td>
                     <td>
-                        <div style="font-size: 0.8rem; font-weight: 700; color: var(--text-main);">${item.warrantyExpires}</div>
+                        <div style="font-size: 0.8rem; font-weight: 700; color: var(--text-main);">${esc(item.warrantyExpires)}</div>
                         <div style="font-size: 0.7rem; color: var(--text-muted);">${item.warrantyYears} años de cobertura</div>
                     </td>
                     <td>
                         ${item.dispatchedGuide ? `
-                            <div style="font-weight: 700; font-size: 0.8rem; color: var(--text-main);">${item.dispatchedGuide}</div>
-                            <div style="font-size: 0.7rem; color: var(--text-muted);">${item.assignedClient || 'Cliente General'}</div>
+                            <div style="font-weight: 700; font-size: 0.8rem; color: var(--text-main);">${esc(item.dispatchedGuide)}</div>
+                            <div style="font-size: 0.7rem; color: var(--text-muted);">${esc(item.assignedClient || 'Cliente General')}</div>
                         ` : `
                             <span style="font-size: 0.775rem; color: var(--text-muted);">- En inventario -</span>
                         `}
                     </td>
                     <td style="text-align: right;">
-                        <button class="btn-soft-pill btn-animated" onclick="window.labelsManager.openPrintModal('${item.productId}')" title="Imprimir etiqueta con SN">
+                        <button class="btn-soft-pill btn-animated" onclick="window.labelsManager.openPrintModal('${esc(item.productId)}')" title="Imprimir etiqueta con SN">
                             ${I.tag ? I.tag("", 14) : ""} <span>Imprimir</span>
                         </button>
                     </td>

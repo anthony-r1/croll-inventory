@@ -50,11 +50,11 @@ Croll/
 
 ---
 
-## 🔐 Credenciales de Acceso
+## 🔐 Seguridad y Acceso (v1.2.0 — OWASP Hardened)
 
-- **URL de Acceso:** [http://localhost:8080/](http://localhost:8080/)
-- **Usuario:** `admin`
-- **Contraseña:** `admin123`
+- **Producción:** [https://croll-inventory.vercel.app/](https://croll-inventory.vercel.app/) | [https://croll-inventory.onrender.com/](https://croll-inventory.onrender.com/)
+- **Local:** [http://localhost:8080/](http://localhost:8080/)
+- **Seguridad:** Autenticación server-side con PBKDF2-HMAC-SHA256, tokens firmados HMAC-SHA256, RBAC estricto (4 roles), protección anti-fuerza bruta (429), anti-XSS, anti-SQLi y cabeceras CSP/X-Frame-Options. Configure sus credenciales mediante variables de entorno (ver `.env.example`).
 
 ---
 

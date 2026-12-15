@@ -457,18 +457,19 @@ class KardexManager {
         this.movements.unshift(newMov);
         this.saveMovements();
 
-        // Notificar al backend REST si está activo
-        fetch('/api/v1/movements', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                barcodeOrSku: prod.sku,
-                movementType: type,
-                quantity: qty,
-                referenceGuide: documentNumber,
-                unitCost: cost
-            })
-        }).catch(err => console.log('Sincronización local backend ejecutada.'));
+        // Notificar al backend REST con token seguro
+        if (window.crollFetch) {
+            window.crollFetch('/api/v1/movements', {
+                method: 'POST',
+                body: JSON.stringify({
+                    barcodeOrSku: prod.sku,
+                    movementType: type,
+                    quantity: qty,
+                    referenceGuide: documentNumber,
+                    unitCost: cost
+                })
+            }).catch(() => {});
+        }
 
         return newMov;
     }

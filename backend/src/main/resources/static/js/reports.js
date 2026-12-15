@@ -5,7 +5,7 @@
 class ReportManager {
     exportToCSV() {
         const products = window.inventoryManager.getAll();
-        const headers = ["SKU", "Codigo de Barra", "Nombre", "Categoria", "Peso Unitario (Kg)", "Precio USD", "Stock Actual", "Stock Min", "Estado"];
+        const headers = ["SKU", "Codigo de Barra", "Nombre", "Categoria", "Peso Unitario (Kg)", "Precio Unitario (S/.)", "Stock Actual", "Stock Min", "Estado"];
         
         const rows = products.map(p => [
             `"${p.sku}"`,

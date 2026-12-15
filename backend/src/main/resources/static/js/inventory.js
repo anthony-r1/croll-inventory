@@ -647,12 +647,13 @@ class InventoryManager {
         this.products.unshift(newProd);
         this.saveProducts();
 
-        // Enviar a la API REST del backend si está conectado
-        fetch('/api/v1/products', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(newProd)
-        }).catch(err => console.log('Sincronización local backend ejecutada.'));
+        // Enviar a la API REST del backend con token seguro
+        if (window.crollFetch) {
+            window.crollFetch('/api/v1/products', {
+                method: 'POST',
+                body: JSON.stringify(newProd)
+            }).catch(() => {});
+        }
 
         return newProd;
     }
@@ -694,11 +695,12 @@ class InventoryManager {
 
         this.saveProducts();
 
-        fetch(`/api/v1/products/${id}`, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(prod)
-        }).catch(err => console.log('Sync update producto'));
+        if (window.crollFetch) {
+            window.crollFetch(`/api/v1/products/${encodeURIComponent(id)}`, {
+                method: 'PUT',
+                body: JSON.stringify(prod)
+            }).catch(() => {});
+        }
 
         return prod;
     }
@@ -710,9 +712,11 @@ class InventoryManager {
         const deleted = this.products.splice(idx, 1)[0];
         this.saveProducts();
 
-        fetch(`/api/v1/products/${id}`, {
-            method: 'DELETE'
-        }).catch(err => console.log('Sync delete producto'));
+        if (window.crollFetch) {
+            window.crollFetch(`/api/v1/products/${encodeURIComponent(id)}`, {
+                method: 'DELETE'
+            }).catch(() => {});
+        }
 
         return deleted;
     }
