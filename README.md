@@ -4,12 +4,15 @@ Sistema Integral y Profesional de Gestión de Inventarios, Pesaje, Escaneo Láse
 
 ---
 
-##🛠️ Tecnologías Principales
+## 🛠️ Tecnologías Principales
 
--Backend: Java, Spring Boot 3 (Spring Web, Spring Data JPA), Maven, Swagger / OpenAPI
--Base de Datos: PostgreSQL (índices B-Tree y triggers automáticos)
--Frontend Embebido: HTML5, CSS3 (Tema Claro/Oscuro), JavaScript Modular, Chart.js, WebRTC
--Infraestructura: Docker & Docker Compose
+-Backend: Java, Spring Boot 3 (Spring Web, Spring Data JPA), Maven, Swagger / OpenAPI.
+
+-Base de Datos: PostgreSQL (índices B-Tree y triggers automáticos).
+
+-Frontend Embebido: HTML5, CSS3 (Tema Claro/Oscuro), JavaScript Modular, Chart.js, WebRTC.
+
+-Infraestructura: Docker & Docker Compose.
 
 ## 🏛️ Estructura del Proyecto
 
