@@ -4,6 +4,13 @@ Sistema Integral y Profesional de Gestión de Inventarios, Pesaje, Escaneo Láse
 
 ---
 
+##🛠️ Tecnologías Principales
+
+-Backend: Java, Spring Boot 3 (Spring Web, Spring Data JPA), Maven, Swagger / OpenAPI
+-Base de Datos: PostgreSQL (índices B-Tree y triggers automáticos)
+-Frontend Embebido: HTML5, CSS3 (Tema Claro/Oscuro), JavaScript Modular, Chart.js, WebRTC
+-Infraestructura: Docker & Docker Compose
+
 ## 🏛️ Estructura del Proyecto
 
 El proyecto está consolidado en **2 únicas carpetas profesionales** (Backend con Java Spring Boot + Base de Datos PostgreSQL):
@@ -49,12 +56,6 @@ Croll/
 ```
 
 ---
-
-## 🔐 Seguridad y Acceso (v1.2.0 — OWASP Hardened)
-
-- **Producción:** [https://croll-inventory.vercel.app/](https://croll-inventory.vercel.app/) | [https://croll-inventory.onrender.com/](https://croll-inventory.onrender.com/)
-- **Local:** [http://localhost:8080/](http://localhost:8080/)
-- **Seguridad:** Autenticación server-side con PBKDF2-HMAC-SHA256, tokens firmados HMAC-SHA256, RBAC estricto (4 roles), protección anti-fuerza bruta (429), anti-XSS, anti-SQLi y cabeceras CSP/X-Frame-Options. Configure sus credenciales mediante variables de entorno (ver `.env.example`).
 
 ---
 
